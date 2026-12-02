@@ -17,6 +17,7 @@
         theme: "light",
         newPerDay: 15,
         reviewCap: 45,
+        autoAdvance: true,
         reduceMotion: false
       },
       diagnostic: null,

@@ -44,7 +44,7 @@ After that, either device can study offline. The next time both are online, the 
 
 ### Configure the sync project once in Netlify
 
-The app is a static site, so there is no server that could hold a database setting at runtime. The equivalent of "set the database in Netlify" is to put the Supabase **project URL and anon public key** into Netlify's build environment: the build writes them into `deploy/assets/js/data/config.js`, and every device that loads the site inherits them. Settings then only asks for email and password.
+The app is a static site, so the Supabase client configuration is baked at build time. The equivalent of "set the database in Netlify" is to put the Supabase **project URL and anon public key** into Netlify's build environment: the build writes them into `deploy/assets/js/data/config.js`, and every device that loads the site inherits them. Settings then only asks for email and password.
 
 **Netlify**
 
@@ -75,6 +75,27 @@ Notes:
 - A baked-in value wins over anything stored on a device. If `SUPABASE_URL` changes, the app clears the old session and revision on its next load and asks you to sign in again; local progress is untouched.
 - Email and password cannot be baked in, and should not be: each device signs in once so Supabase can authorize that user's row. Local storage is origin-specific, so after moving from a local server to the Netlify URL, export a backup on the old origin and import it on the new one.
 - The database itself is still created once in Supabase by running `supabase/schema.sql`. Netlify environment variables configure the client, not the Postgres schema.
+
+### Optional: AI writing feedback with DeepSeek
+
+The writing stage has an optional **Review with DeepSeek** button. The DeepSeek key lives in a Netlify Function, never in the browser.
+
+1. Create an API key at [platform.deepseek.com](https://platform.deepseek.com).
+2. In Netlify: **Project configuration → Environment variables → Add a variable**:
+   - `DEEPSEEK_API_KEY` = your key (required)
+   - `DEEPSEEK_MODEL` = `deepseek-flash` (optional; `deepseek-v4-pro` also works)
+   - Leave the scope at its default so the function receives the key.
+3. Redeploy with a cleared cache. Netlify deploys `netlify/functions/review-writing.mjs` from the repo; no extra build step. This requires a **Git-connected Netlify site** — dragging only the static `deploy/` folder does not include functions.
+4. Submit a composition, then press **Review with DeepSeek**. A review usually takes a few seconds. Netlify's free synchronous function limit is 10 seconds; if it times out, try again or shorten the composition.
+
+Cost and privacy:
+
+- The composition, task prompt and required words are sent to DeepSeek **only when you press the button**. Normal study, sync and offline use do not call DeepSeek.
+- The key is server-side. The browser only calls `/.netlify/functions/review-writing`.
+- API usage is billed to your DeepSeek account; the function caps input and output size.
+- **Keep the Netlify project private.** If the site is public, anyone who finds the function URL could spend your DeepSeek credits. Do not make the site public without adding your own authentication or rate limit in front of the function.
+- DeepSeek feedback is practice feedback, not an official HSK score.
+- Netlify Functions are Netlify-only. Cloudflare Pages and GitHub Pages do not run this function; the button will report that AI review is unavailable there.
 
 
 ---
@@ -156,6 +177,7 @@ Both alternatives use the same Node build, the same SQL injection into `setup.ht
 | Reading | 36 original passages (200–280 characters), 108 comprehension questions, every word and character tap-to-define with pinyin, gloss and audio, translations |
 | Listening | 180 dictation sentences, passage audio, per-section slow replay, character-level diff feedback |
 | Writing | 36 typed composition tasks with target words, model answers, self-rating and saved attempts |
+| AI feedback | Optional DeepSeek second opinion on a submitted composition, through a server-side Netlify Function |
 | Review | Three spaced-repetition skills per word: reading recognition, typed recall, listening |
 | Exams | Five timed checkpoints plus a final mock-assembly test, with section scores and item review |
 | Progress | Streak, heatmap, accuracy by skill, vocabulary states, review forecast, lesson map, plan pace and readiness estimate |
@@ -174,6 +196,8 @@ To build a sibling instance for Japanese or English, read `PORTING.md`: it separ
 2. **New words** — normally 15, drawn from the current lesson's next words. When the review queue is heavy, the app lowers this automatically.
 3. **Lesson stages** — grammar, reading, listening or writing. Grammar + reading are often paired because together they fit the same block.
 4. **Summary** — minutes, first-try accuracy, new words and stages; everything is saved if you close the tab mid-session.
+
+On a phone, correct recognition answers advance automatically after a moment (turn this off in **Settings → Auto-advance correct recognition** if you want to read the answer first). Any revealed answer gets a fixed **Next** bar at the bottom of the screen. You never have to scroll to keep reviewing; wrong answers stay on screen so you can read the correction.
 
 The exact queue is rebuilt each time, so there is no fixed "day 1 / day 2" content to lose track of.
 
@@ -240,7 +264,7 @@ index.html                  the app
 manifest.webmanifest        PWA identity and icons
 sw.js                       offline shell cache
 .github/workflows/deploy.yml  CI: validate, rebuild and publish on push to main
-setup.html                  one-time Supabase + hosting walkthrough
+setup.html                  one-time Supabase, hosting and optional AI review walkthrough
 assets/css/app.css          visual design (light/dark, responsive)
 assets/js/core/             utilities, data, storage, SRS, plan, TTS, session, sync
 assets/js/ui/               screens
@@ -251,7 +275,8 @@ assets/js/data/config.js    optional build-injected Supabase URL + anon key (emp
 content/lesson-NN.json      editable source for each lesson's reading, grammar, dictation and writing task
 content/vocab-by-lesson.json lesson vocabulary used to author and validate content
 supabase/schema.sql         table, RLS and atomic save function
-netlify.toml                Netlify build config (npm build, publish deploy/)
+netlify.toml                Netlify build config (npm build, publish deploy/, functions dir)
+netlify/functions/review-writing.mjs  optional DeepSeek writing-review proxy (server-side key)
 package.json                npm build entry point and Node engine
 .nvmrc                      Node 20 for Netlify/Cloudflare builds
 tools/prepare_deploy.py     Python build: deploy/ plus hsk5-studio-site.zip
@@ -280,7 +305,7 @@ python tools/prepare_deploy.py
 
 `build_tapdata.py` downloads CC-CEDICT, Unihan readings and jieba's word list into
 `data-src/` the first time (about 25 MB, build-time only). The generated `tap.js` is
-committed and precached by the service worker, so the app itself never goes online.
+committed and precached by the service worker, so the app itself never fetches lesson data. Network use is limited to optional Supabase sync and the optional DeepSeek writing review.
 
 To rebuild the vocabulary data from source files, put the HSK JSON lists in `data-src/` and run `python tools/build_vocab.py`, then `python tools/export_source.py`.
 
@@ -292,7 +317,8 @@ To rebuild the vocabulary data from source files, put the HSK JSON lists in `dat
 - When sync is on, a progress snapshot is also stored in your Supabase project, protected by row-level security.
 - **Settings → Export backup** downloads a single JSON file without session tokens. **Import backup** replaces the current state and marks it as the newest configuration.
 - Clearing site data/browser storage deletes local progress. The cloud copy remains; sign in again to pull it, or restore a backup.
-- The app makes network requests only to the Supabase project you configure. No remote fonts, analytics or third-party scripts.
+- The app makes network requests only to your Supabase project and, when you press **Review with DeepSeek**, to the Netlify function that calls DeepSeek. No remote fonts, analytics or background third-party calls. No composition is sent unless you press that button.
+- DeepSeek feedback is optional; the app never stores the DeepSeek key in the browser. Keep the Netlify project private so the function cannot be used by strangers.
 - Never paste a Supabase `service_role` key into the app. Only the public `anon` key belongs in a browser.
 
 ---
@@ -328,6 +354,11 @@ To rebuild the vocabulary data from source files, put the HSK JSON lists in `dat
 | Settings still asks for the project URL and key | The build did not see the environment variables. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` in Netlify → Environment variables, then **Trigger deploy → Clear cache and deploy site**; an installed PWA may need one online relaunch to pick up the new bundle |
 | Netlify build fails with "Set both SUPABASE_URL and SUPABASE_ANON_KEY" | Only one variable is defined. Add the other, or delete both to fall back to manual Settings |
 | Signed out after changing the Supabase project | Expected: tokens from the old project are cleared. Sign in again; local progress is kept and merges |
+| "AI review is not configured" | Add `DEEPSEEK_API_KEY` in Netlify → Environment variables, then redeploy. The function needs a fresh deploy |
+| AI review says it is only available on the deployed site | You are running a local static file or a host without Netlify Functions. Deploy on Netlify (or port the function to that host) |
+| "DeepSeek rejected the API key" | Check `DEEPSEEK_API_KEY`; create a fresh key if needed. The key is server-side, never in the app |
+| AI review times out or says DeepSeek unavailable | The function aborts at 9 seconds to stay inside Netlify's 10-second free-function limit. Try again, shorten the composition, or use a paid Netlify plan with a longer function timeout |
+| AI review suddenly costs a lot / unknown callers | The Netlify project is public. Make it private, or add authentication/rate limiting before the function |
 | GitHub Actions fails at "Configure Pages" | Set **Settings → Pages → Source: GitHub Actions**. Private repositories need GitHub Pro (free Pages requires a public repo) |
 | Workflow does not run on push | The trigger is `main`. Change the branch in `.github/workflows/deploy.yml` if your default branch differs |
 | Site still looks old on iPhone | Close the home-screen app completely and reopen it while online; each CI build has a new service-worker cache hash |

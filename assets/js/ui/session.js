@@ -61,11 +61,26 @@
     let answered = false;
     let recorded = false;
     let sub = {};
+    let autoNext = null;
 
     const itemHost = el("div", { class: "session-body" });
     const top = el("div", { class: "session-top" });
+    const nextDock = el("div", { class: "session-next-dock" });
     root.appendChild(top);
     root.appendChild(itemHost);
+    root.appendChild(nextDock);
+
+    function showNextDock() {
+      nextDock.innerHTML = "";
+      nextDock.appendChild(C.btn("Next", { kind: "primary", icon: "arrowRight", onClick: () => next() }));
+      nextDock.classList.add("show");
+      root.classList.add("has-next-dock");
+    }
+
+    function hideNextDock() {
+      nextDock.classList.remove("show");
+      root.classList.remove("has-next-dock");
+    }
 
     function flush() {
       if (!s.current) return;
@@ -76,6 +91,8 @@
     function close() {
       flush();
       if (timerId) clearInterval(timerId);
+      if (autoNext) clearTimeout(autoNext);
+      autoNext = null;
       document.removeEventListener("keydown", onKey);
       HY.tts.cancel();
     }
@@ -111,7 +128,11 @@
 
     function next() {
       if (!root.isConnected) return;
+      if (autoNext) clearTimeout(autoNext);
+      autoNext = null;
+      hideNextDock();
       HY.tts.cancel();
+      if (typeof window !== "undefined") window.scrollTo(0, 0);
       if (cur.idx + 1 >= cur.items.length) {
         const mins = Math.max(1, Math.round(activeMs / 60000));
         s.current.activeSeconds = Math.round(activeMs / 1000);
@@ -178,7 +199,7 @@
           if (recorded) return;
           recorded = true;
           HY.session.recordReview(s, it, ok);
-          reveal(ok, w, inner);
+          reveal(ok, w, inner, null, !listening);
         }
       });
       inner.appendChild(opts);
@@ -222,7 +243,7 @@
       setTimeout(() => input.focus(), 40);
     }
 
-    function reveal(ok, w, inner, typed) {
+    function reveal(ok, w, inner, typed, auto) {
       const box = el("div", { class: "answer-box " + (ok ? "ok" : "bad") });
       box.appendChild(el("div", { class: "answer-head" }, ok ? "Correct." : "Not quite."));
       box.appendChild(el("div", { class: "answer-hanzi", lang: "zh-Hans" }, w.w));
@@ -238,8 +259,19 @@
       inner.appendChild(box);
       inner.appendChild(el("div", { class: "session-actions" },
         C.btn("Next", { kind: "primary", icon: "arrowRight", onClick: next })));
-      const b = inner.querySelector(".session-actions .btn-primary");
-      if (b) setTimeout(() => b.focus(), 30);
+      showNextDock();
+      if (ok && auto && s.settings.autoAdvance !== false) {
+        if (autoNext) clearTimeout(autoNext);
+        const cancelAuto = () => {
+          if (autoNext) { clearTimeout(autoNext); autoNext = null; }
+        };
+        box.addEventListener("pointerdown", cancelAuto, { once: true });
+        box.addEventListener("touchstart", cancelAuto, { once: true, passive: true });
+        autoNext = setTimeout(() => {
+          autoNext = null;
+          if (root.isConnected) next();
+        }, 1200);
+      }
     }
 
     /* ---------------- new words ---------------- */
@@ -533,10 +565,21 @@
         s.writing.push({ lesson: it.lesson, date: U.today(), at: Date.now(), text, chars: n, requiredUsed: u, required: wr.required_words, selfScore: null });
         if (s.writing.length > 300) s.writing.shift();
         HY.store.save();
+        const rec = s.writing[s.writing.length - 1];
         wrap.querySelectorAll("textarea, .btn-primary, .chip, .writing-prompt").forEach((x) => { if (x !== ta) x.remove(); });
         ta.disabled = true;
+        const aiFeedback = el("div", { class: "ai-feedback", "aria-live": "polite" });
+        const aiButton = C.btn("Review with DeepSeek", { kind: "soft", icon: "spark", onClick: () => review() });
+        const aiWrap = el("div", { class: "ai-review" },
+          el("div", { class: "ai-review-head" },
+            el("div", {},
+              el("div", { class: "eyebrow" }, "AI second opinion"),
+              el("p", { class: "muted small" }, "Optional. Sends this composition and the task to DeepSeek only when you press the button. The API key stays on the server; this is practice feedback, not an official score.")),
+            aiButton),
+          aiFeedback);
         const result = el("div", { class: "writing-result" },
           el("div", { class: "callout callout-ok" }, el("strong", {}, "Submitted — " + n + " characters, " + u.length + " / " + wr.required_words.length + " target words.")),
+          aiWrap,
           el("div", { class: "model-card" },
             el("div", { class: "eyebrow" }, "Model answer"),
             el("div", { class: "model-zh", lang: "zh-Hans" }, wr.model),
@@ -550,7 +593,57 @@
             C.btn("Strong", { kind: "primary", onClick: () => finishWrite(2) })));
         result.appendChild(gradeWrap);
         wrap.appendChild(result);
-        const rec = s.writing[s.writing.length - 1];
+
+        async function review() {
+          if (aiButton.disabled) return;
+          if (location.protocol === "file:") {
+            aiFeedback.textContent = "AI review needs the deployed Netlify site; it is not available from a local file.";
+            return;
+          }
+          const label = aiButton.innerHTML;
+          aiButton.disabled = true;
+          aiButton.textContent = "Reviewing…";
+          aiFeedback.classList.remove("bad");
+          aiFeedback.textContent = "";
+          try {
+            const res = await fetch("/.netlify/functions/review-writing", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                prompt: wr.prompt,
+                text,
+                requiredWords: wr.required_words,
+                targetLanguage: "Chinese",
+                level: "HSK5",
+                l1: "English",
+                feedbackLanguage: "en"
+              })
+            });
+            let data = null;
+            try { data = await res.json(); } catch (e) { data = null; }
+            if (!res.ok) {
+              const message = data && data.error
+                ? data.error
+                : res.status === 404
+                  ? "AI review is only available on the deployed Netlify site. Deploy the function first."
+                  : "AI review failed (" + res.status + ").";
+              throw new Error(message);
+            }
+            if (!data || !data.feedback) throw new Error("DeepSeek returned an empty review. Try again.");
+            aiFeedback.textContent = data.feedback;
+            rec.aiReview = { text: data.feedback, at: Date.now(), model: data.model || "" };
+            HY.store.save();
+          } catch (e) {
+            aiFeedback.classList.add("bad");
+            aiFeedback.textContent = /failed to fetch|networkerror|load failed/i.test(String(e.message || ""))
+              ? "Could not reach the AI review function. Check the connection and that the Netlify function is deployed."
+              : (e.message || "AI review failed. Try again.");
+          } finally {
+            aiButton.disabled = false;
+            aiButton.innerHTML = label;
+          }
+        }
+
         function finishWrite(score) {
           rec.selfScore = score;
           HY.store.save();

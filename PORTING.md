@@ -37,6 +37,7 @@ Fill this in before writing code or content. The Japanese and English columns ar
 | TTS locale | `zh-CN` | `ja-JP` | `en-US` or `en-GB` |
 | Storage key | `hanyu.v1` | `nihongo.v1` | `english.v1` |
 | Sync backend | Its own Supabase project | Its own Supabase project | Its own Supabase project |
+| AI writing feedback | Optional DeepSeek via Netlify Function | Optional; key server-side | Optional; Spanish feedback, if added |
 | Deployment | `hanyu-studio.netlify.app` | New Netlify site | New Netlify site |
 
 Questions that must be answered by the human before content work:
@@ -65,7 +66,7 @@ The current data schema uses fields named `en` (`en` gloss, `title_en`, `explain
 
 These are the decisions that make the app what it is. Keep them unless the human explicitly asks for a different product.
 
-1. **Static, local-first web app.** No server, no build framework, no runtime dependency except optional Supabase sync. It must open from `index.html` and work offline after the first load.
+1. **Static, local-first web app.** No application server and no build framework. Optional serverless helpers are allowed (Supabase for sync; a Netlify Function for AI feedback), but the app must open from `index.html` and work offline after the first load. Normal study never depends on either service.
 2. **Plain HTML/CSS/classic JavaScript.** `index.html` loads scripts in order; each module attaches to `window.HY`. Do not introduce React, Vite, TypeScript, or a bundler for a port. The simplicity is the feature.
 3. **Data is committed as JavaScript.** `assets/js/data/vocab.js`, `lessons.js`, `tap.js`, and `config.js` are static globals. The app never fetches lesson data from an API.
 4. **Three review skills per word.** Recognition, production, listening. Each is scheduled independently.
@@ -163,6 +164,7 @@ Everything the learner does lives in one object saved to `localStorage` under `h
 - Hashes every deployable file (except `sw.js`) and stamps `sw.js` with a new cache name.
 - `tools/prepare_deploy.py` does the same and also creates `hsk5-studio-site.zip`.
 - Netlify uses `npm run build`, publishes `deploy/`, Node 20.
+- Optional AI writing review: `netlify/functions/review-writing.mjs` receives a composition from the app and calls DeepSeek with a server-side `DEEPSEEK_API_KEY`. It is Netlify-only, and the key never reaches the browser.
 
 ---
 
@@ -252,7 +254,7 @@ These decisions are the product. Document any change in the new instance brief.
 
 ### 4.10 Local-first, privacy-preserving
 
-**Current:** All study data is in the browser. Sync is optional and sends one sanitized snapshot per account. No analytics, no third-party scripts, no remote fonts.
+**Current:** All study data is in the browser. Sync is optional and sends one sanitized snapshot per account. No analytics, no remote fonts, no background third-party calls. The only other outbound service is the optional DeepSeek writing review, which sends a composition only when the learner presses its button; the API key stays in a Netlify Function.
 
 **Why:** The app is used at work; progress should survive network outages and not depend on a service. Sync exists for the phone, not as the source of truth.
 
@@ -284,6 +286,14 @@ These decisions are the product. Document any change in the new instance brief.
 ```
 
 If you keep the old single `translation` field, never display it as the translation of an individual sentence. Use it only for the whole passage, or align it deliberately and mark uncertain alignments.
+
+### 4.13 Mobile review flow
+
+**Current:** Phone reviews never require scrolling to the Next button. After any answer, a fixed bottom dock shows **Next**. A correct recognition answer also advances automatically after 1.2 seconds; a wrong answer stays so the learner can read the correction. Production and listening answers never auto-advance. The learner can turn auto-advance off in **Settings → Auto-advance correct recognition**. The old code focused the bottom button after revealing the answer, which scrolled the page on iPhone; that focus was removed.
+
+**Why:** The learner reviews on a phone about forty times a day. Scroll-then-tap for every card is the dominant friction; removing it matters more than a desktop-style layout.
+
+**Porting:** Keep the dock and the “wrong answers stay” rule. Keep the auto-advance setting so learners can choose to read the answer. If you change the auto-advance delay, test with a 390×844 viewport and an installed PWA. Do not auto-advance when the learner needs the answer details (listening, production, or any wrong answer).
 
 ---
 
@@ -594,6 +604,7 @@ A first release may ship one lesson with all exercise types and local storage; s
 
 - New Netlify site, build `npm run build`, publish `deploy`, Node 20.
 - Set env vars, clear-cache deploy, verify `supabase: configured at build time`.
+- Optional: set `DEEPSEEK_API_KEY` for AI writing review; the function deploys with the repo. Keep the project private, or protect the function before exposing it.
 - Set Supabase Site URL to the new site.
 - Add to iPhone home screen; test offline launch, TTS voice, input method, writing.
 - **Done when:** the app is reachable on the phone and progress syncs with the computer.
@@ -820,6 +831,7 @@ Open `deploy/index.html` or the served URL. Keep a clean browser profile for fir
 - [ ] Dictation: play, slow replay, type, diff; IME/accents behave.
 - [ ] Reading: tap every target word/token; reading, gloss, audio.
 - [ ] Writing: target words insert, unit count, submit, saved attempt.
+- [ ] AI review: configured key returns feedback; missing key shows the setup message; the browser request contains no API key.
 - [ ] Checkpoint: timer, sections, submit, report.
 - [ ] Stats: streak, heatmap, accuracy by skill, forecast.
 - [ ] Export/import backup; no tokens in export.
@@ -848,8 +860,9 @@ Open `deploy/index.html` or the served URL. Keep a clean browser profile for fir
 14. **The writing score is a heuristic.** Do not present it as a teacher or an official exam score.
 15. **The readiness number is a composite, not a prediction.** Explain its components; do not promise a pass.
 16. **Licensing matters.** CC-CEDICT, JMdict, KANJIDIC2, frequency lists, and textbooks have different licenses. Record attribution; verify before committing derived data.
-17. **No secrets.** The anon/publishable key is public by design; the secret/service_role key must never reach the browser, repo, or chat.
+17. **No secrets.** The anon/publishable key is public by design; the secret/service_role key and the DeepSeek API key must never reach the browser, repo, or chat.
 18. **The app is not affiliated with the exam boards or publishers.** Say so in the README.
+19. **The AI review function is a paid endpoint.** Keep the Netlify project private, or add authentication and rate limiting before exposing it. The function caps input/output but has no per-user quota.
 
 ---
 
@@ -968,6 +981,7 @@ A new instance is done when:
 | `tools/validate_content.py` | Validate lesson content |
 | `tools/prepare_deploy.py` / `.mjs` | Build `deploy/` (and zip) |
 | `supabase/schema.sql` | Table, RLS, `save_progress` |
+| `netlify/functions/review-writing.mjs` | Optional DeepSeek writing-review proxy (server-side key) |
 | `setup.html` | Supabase/hosting walkthrough with injected SQL |
 | `README.md` | User/developer documentation |
 | `CONTENT_SPEC.md` | Chinese lesson authoring spec |

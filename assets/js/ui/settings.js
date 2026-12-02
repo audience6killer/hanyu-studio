@@ -273,6 +273,7 @@
         row("Review ceiling per session", "A hard cap so a backlog cannot swallow the session.", select([
           { value: 25, label: "25" }, { value: 35, label: "35" }, { value: 45, label: "45 (default)" }, { value: 60, label: "60" }, { value: 80, label: "80" }
         ], s.settings.reviewCap, (v) => { s.settings.reviewCap = Number(v); HY.store.touchConfig(); })),
+        row("Auto-advance correct recognition", "Moves to the next card after a correct multiple-choice review. Wrong answers always stay. Turn off to read the answer first.", toggle(s.settings.autoAdvance !== false, (v) => { s.settings.autoAdvance = v; HY.store.touchConfig(); })),
         row("Reduce motion", "Turns off the small transitions.", toggle(!!s.settings.reduceMotion, (v) => { s.settings.reduceMotion = v; document.documentElement.dataset.motion = v ? "reduced" : ""; HY.store.touchConfig(); }))),
       C.card({ title: "Audio" },
         row("Mandarin voice", voices.length ? "Voices installed in this browser." : "No Mandarin voice found. Add a Chinese speech pack or use another browser.", voiceSel),

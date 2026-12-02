@@ -148,11 +148,11 @@ grant execute on function public.save_progress(jsonb, bigint) to authenticated;
     <li><strong>Manual preview:</strong> run <code>python tools/prepare_deploy.py</code>, then drag <code>deploy/</code> (or <code>hsk5-studio-site.zip</code>) to <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> or upload it to Cloudflare Pages → Direct Upload.</li>
     <li>Open the deployed URL once on the computer that already has your progress. Any later push to <code>main</code> updates the same URL on Pages, Netlify or Cloudflare.</li>
   </ol>
-  <div class="note"><strong>Netlify access control:</strong> a new Netlify site can be behind <strong>Edge Access / Visitor access</strong>, which shows a Netlify login redirect (HTTP 401) instead of the app. For a home-screen study app, open <strong>Site configuration → Access &amp; security → Visitor access</strong> and make the site public, or log in on the phone. This is separate from the app's Supabase account.</div>
+  <div class="note"><strong>Netlify access control:</strong> a new Netlify site can be behind <strong>Edge Access / Visitor access</strong>, which shows a Netlify login redirect (HTTP 401) instead of the app. For a home-screen study app, open <strong>Site configuration → Access &amp; security → Visitor access</strong> and make the site public, or log in on the phone. This is separate from the app's Supabase account. If you enable the optional AI review, keep the site private or protect the function, because a public function can be used by anyone to spend your DeepSeek credits.</div>
   <div class="note"><strong>Automatic deploy:</strong> the GitHub Pages workflow, Netlify and Cloudflare all inject the current SQL into <code>setup.html</code> and stamp a new service-worker cache version, so an installed iPhone app picks up new assets on its next launch. The GitHub Pages workflow is already manual-only while the GitHub account is billing-locked, so it will not run on pushes.</div>
 
   <h2>3b. Optional: configure the project once</h2>
-  <p>The app has no server, so the closest thing to “set the database in Netlify” is to give the build the project URL and anon key. The build writes them into <code>assets/js/data/config.js</code>, and Settings then asks only for email and password.</p>
+  <p>The app is a static site, so the closest thing to “set the database in Netlify” is to give the build the project URL and anon key. The build writes them into <code>assets/js/data/config.js</code>, and Settings then asks only for email and password.</p>
   <ol class="steps">
     <li><strong>Netlify:</strong> <strong>Site configuration → Environment variables → Add a variable</strong>. Add <code>SUPABASE_URL</code> (for example <code>https://abcd.supabase.co</code>) and <code>SUPABASE_ANON_KEY</code> (the anon public key). Leave the scope at its default so builds receive the values.</li>
     <li><strong>Netlify:</strong> <strong>Deploys → Trigger deploy → Clear cache and deploy site</strong>. Variables are read at build time; saving them does not change the live site until a rebuild.</li>
@@ -160,6 +160,16 @@ grant execute on function public.save_progress(jsonb, bigint) to authenticated;
     <li><strong>Local build:</strong> <code>$env:SUPABASE_URL = "https://…"</code> and <code>$env:SUPABASE_ANON_KEY = "…"</code>, then <code>npm run build</code>.</li>
   </ol>
   <div class="note">Set <strong>both or neither</strong>; the build stops if only one is present. Only the <strong>anon public</strong> key belongs here — it is public by design and row-level security protects the row. Never use the <code>service_role</code> key. Changing the project URL makes the app drop the old session and ask you to sign in again; local progress is kept. The schema itself is still created once by the SQL in step 1 — environment variables configure the client, not Postgres.</div>
+
+  <h2>3c. Optional: AI writing feedback (DeepSeek)</h2>
+  <p>The writing stage has an optional <strong>Review with DeepSeek</strong> button. The key is kept in a Netlify Function, never in the browser. Normal study, sync and offline use do not call DeepSeek.</p>
+  <ol class="steps">
+    <li>Create an API key at <a href="https://platform.deepseek.com" target="_blank" rel="noopener">platform.deepseek.com</a>.</li>
+    <li><strong>Netlify → Project configuration → Environment variables</strong>: add <code>DEEPSEEK_API_KEY</code>. Optionally add <code>DEEPSEEK_MODEL</code> (default <code>deepseek-flash</code>; <code>deepseek-v4-pro</code> also works). Leave the scope at its default so the function receives the key.</li>
+    <li><strong>Deploys → Trigger deploy → Clear cache and deploy site</strong>. The function <code>netlify/functions/review-writing.mjs</code> ships with the repo and needs no separate build step.</li>
+    <li>Submit a composition, then press <strong>Review with DeepSeek</strong>. A review usually takes a few seconds; Netlify's free function limit is 10 seconds, so a slow call may need a retry.</li>
+  </ol>
+  <div class="note"><strong>Keep the Netlify project private.</strong> If the site is public, anyone who finds the function URL can spend your DeepSeek credits. The composition, task and required words are sent to DeepSeek only when you press the button; API usage is billed to your account. This is practice feedback, not an official HSK score. Netlify Functions are Netlify-only; Cloudflare Pages and GitHub Pages will report that AI review is unavailable.</div>
 
   <h2>4. Connect the work computer</h2>
   <ol class="steps">
@@ -194,12 +204,15 @@ grant execute on function public.save_progress(jsonb, bigint) to authenticated;
     <li><strong>Network error</strong> — check the Project URL begins with <code>https://</code>, the anon key is the public one, and the phone/computer is online.</li>
     <li><strong>Settings still asks for the project URL and key</strong> — the build did not see the environment variables. Add both in Netlify, then <strong>Trigger deploy → Clear cache and deploy site</strong>; an installed home-screen app may need one online relaunch.</li>
     <li><strong>Build says “Set both SUPABASE_URL and SUPABASE_ANON_KEY”</strong> — remove the stray variable or add its pair.</li>
+    <li><strong>AI review says it is not configured</strong> — add <code>DEEPSEEK_API_KEY</code> in Netlify, then redeploy; the function needs the key at deploy time.</li>
+    <li><strong>AI review is unavailable or returns 404</strong> — the site is not running on Netlify Functions (or the function was not deployed). Cloudflare Pages and GitHub Pages do not run it.</li>
+    <li><strong>AI review says DeepSeek rejected the key</strong> — check <code>DEEPSEEK_API_KEY</code> and your DeepSeek balance; the key stays server-side.</li>
     <li><strong>Sync status says signed out</strong> — sign in again; tokens expire but the local progress is untouched.</li>
     <li><strong>Offline install did not update</strong> — close the home-screen app completely and reopen while online; the service worker refreshes its cache.</li>
   </ul>
 
   <div class="card">
-    <p style="margin:0"><strong>Backups still matter.</strong> The cloud row is one JSON snapshot. Use <strong>Settings → Export backup</strong> before resetting a device or changing projects. Nothing except this snapshot is sent; the app makes no other network requests.</p>
+    <p style="margin:0"><strong>Backups still matter.</strong> The cloud row is one JSON snapshot. Use <strong>Settings → Export backup</strong> before resetting a device or changing projects. The progress snapshot is the only thing sent automatically; the optional DeepSeek review sends a composition only when you press its button.</p>
   </div>
 </main>
 <script>
