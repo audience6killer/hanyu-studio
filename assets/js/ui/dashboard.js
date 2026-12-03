@@ -229,12 +229,7 @@
   function render() {
     const s = HY.store.state;
     const today = U.fmtDay(U.today(), "long");
-    const active = HY.session.current(s);
-    const hasSession = !!(active && !active.done);
     const actions = el("div", { class: "row gap" },
-      C.btn(hasSession ? "Resume session" : "Start session", {
-        kind: "primary", icon: hasSession ? "play" : "arrowRight", onClick: () => startSession("daily")
-      }),
       C.btn("Settings", { kind: "ghost", icon: "gear", onClick: () => HY.app.go("/settings") }));
     const body = el("div", { class: "dash" },
       hero(),
