@@ -13,6 +13,8 @@
 
   function startReview() {
     const s = HY.store.state;
+    const active = HY.session.current(s);
+    if (active && !active.done) { HY.app.go("/session"); return; }
     HY.session.build(s, "review");
     HY.app.go("/session");
   }
@@ -25,11 +27,12 @@
     const counts = HY.srs.counts(s);
     const forecast = HY.srs.forecast(s, 7);
     const dueList = HY.srs.dueCards(s, now, { limit: 12 });
+    const active = HY.session.current(s);
     return el("div", { class: "grid cols-2" },
       C.card({ title: "Due now", cls: "due-card" },
         el("div", { class: "due-hero" },
           el("div", {}, el("strong", { class: "big-num" }, String(total)), el("span", { class: "muted" }, " cards")),
-          C.btn("Start review", { kind: "primary", icon: "play", disabled: total === 0, onClick: startReview })),
+          C.btn(active && !active.done ? "Resume session" : "Start review", { kind: "primary", icon: "play", disabled: total === 0 && !(active && !active.done), onClick: startReview })),
         el("div", { class: "skill-bars" },
           skillLine("Reading", bySkill.rec, "jade"),
           skillLine("Recall (typing)", bySkill.prod, "gold"),

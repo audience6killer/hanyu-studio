@@ -9,7 +9,7 @@
   function startSession(mode) {
     const s = HY.store.state;
     const existing = HY.session.current(s);
-    if (existing && !existing.done && (mode || "daily") === existing.mode) { HY.app.go("/session"); return; }
+    if (existing && !existing.done) { HY.app.go("/session"); return; }
     HY.session.build(s, mode || "daily");
     HY.app.go("/session");
   }
@@ -51,7 +51,7 @@
             C.btn(hasSession ? "Resume session" : "Start today's session", {
               kind: "primary", icon: hasSession ? "play" : "arrowRight", onClick: () => startSession("daily")
             }),
-            C.btn("Quick review", { kind: "ghost", icon: "cards", onClick: () => startSession("review") }),
+            hasSession ? null : C.btn("Quick review", { kind: "ghost", icon: "cards", onClick: () => startSession("review") }),
             C.link("Open lesson " + next, "#/lesson/" + next, { cls: "link-inline" }))),
         el("div", { class: "hero-side" },
           C.ring(pct, 116, pct + "%", minutes + " / " + goal + " min"),
@@ -90,7 +90,7 @@
           x === "vocab" ? "Words" : x.charAt(0).toUpperCase() + x.slice(1)))),
       el("p", { class: "muted small stage-note" }, "Grammar focus: " + (L.content ? L.content.grammar.point : "—")),
       el("div", { class: "row gap" },
-        C.btn("Continue lesson", { kind: "soft", icon: "play", onClick: () => { HY.session.build(s, "lesson"); HY.app.go("/session"); } }),
+        C.btn(HY.session.current(s) && !HY.session.current(s).done ? "Resume session" : "Continue lesson", { kind: "soft", icon: "play", onClick: () => startSession("lesson") }),
         C.btn("Browse words", { kind: "ghost", icon: "list", onClick: () => HY.app.go("/lesson/" + next) }))
     );
   }
@@ -229,8 +229,12 @@
   function render() {
     const s = HY.store.state;
     const today = U.fmtDay(U.today(), "long");
+    const active = HY.session.current(s);
+    const hasSession = !!(active && !active.done);
     const actions = el("div", { class: "row gap" },
-      C.btn("Start session", { kind: "primary", icon: "play", onClick: () => startSession("daily") }),
+      C.btn(hasSession ? "Resume session" : "Start session", {
+        kind: "primary", icon: hasSession ? "play" : "arrowRight", onClick: () => startSession("daily")
+      }),
       C.btn("Settings", { kind: "ghost", icon: "gear", onClick: () => HY.app.go("/settings") }));
     const body = el("div", { class: "dash" },
       hero(),

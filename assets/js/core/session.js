@@ -101,6 +101,8 @@
   S.build = function (state, mode, now) {
     mode = mode || "daily";
     now = now || Date.now();
+    const active = S.current(state);
+    if (active && !active.done) return active;
     const targets = HY.plan.dailyTargets(state, now);
     const profile = state.profile || {};
     const targetMinutes = mode === "review" ? 15 : mode === "lesson" ? 20 : (profile.dailyMinutes || 35);
@@ -166,6 +168,8 @@
   /** Start a session containing only one activity (used from the lesson page). */
   S.buildStage = function (state, lesson, stage, now) {
     now = now || Date.now();
+    const active = S.current(state);
+    if (active && !active.done) return active;
     const items = [];
     if (stage === "vocab") {
       const un = S.unintroduced(state, lesson).slice(0, 12);

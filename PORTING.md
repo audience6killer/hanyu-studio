@@ -299,6 +299,14 @@ If you keep the old single `translation` field, never display it as the translat
 
 **Porting:** Keep the dock and the “wrong answers stay” rule. Keep the auto-advance setting so learners can choose to read the answer. If you change the auto-advance delay, test with a 390×844 viewport and an installed PWA. Do not auto-advance when the learner needs the answer details (listening, production, or any wrong answer).
 
+### 4.15 One active session, resume always wins
+
+**Current:** A session is a saved queue with `idx`, `results` and `current`. If one is active, the dashboard, lesson card and review hub show **Resume session** and hide alternate start actions. `HY.session.build` and `buildStage` refuse to replace an active queue, so no UI path can silently discard it. Starting fresh is only possible when no session is active. Exit leaves the queue resumable.
+
+**Why:** Two start buttons with different outcomes made it unclear whether starting would reset progress. Resume must preserve the exact queue; starting a new queue should never overwrite an in-progress one.
+
+**Porting:** Make “resume” the only start action while a session is active. Do not treat a new session as a reset of SRS cards or lesson progress; it only creates a new queue from current due/new state.
+
 ### 4.14 Text-to-speech is a browser capability
 
 **Current:** Audio uses `speechSynthesis` by default; there are no bundled audio files. Voices come from the operating system, so iPhone and Windows expose different lists. The selected voice and rate are read from Settings at playback time, not captured when a button is rendered. A 40 ms gap after `cancel()` avoids an iOS race where the next utterance keeps the previous rate/voice. The optional DeepSeek provider fetches WAV audio through `netlify/functions/tts.mjs`, caches it in Cache Storage, and plays it with an `HTMLAudioElement`; `preservesPitch` keeps the pitch when the player speed changes on iOS 17.2+. Some iOS system voices still ignore `rate`; the Settings note tells the learner to try another voice or DeepSeek.

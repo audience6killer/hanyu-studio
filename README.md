@@ -225,6 +225,8 @@ On a phone, correct recognition answers advance automatically after a moment (tu
 
 The exact queue is rebuilt each time, so there is no fixed "day 1 / day 2" content to lose track of.
 
+**Start vs Resume.** A session is a saved queue with its current item and results. **Resume session** reopens that exact queue where you left it and never resets cards, lesson stages or history. **Start** only appears when no session is active; while one is open, the dashboard, lesson and review screens show **Resume session** instead and hide alternative starts. Exit leaves the session resumable rather than discarding it.
+
 Keyboard: `1`–`4` choose an option, `Enter` continues, `Space` plays audio, `Esc` closes a dialog, `?` shows the shortcut sheet.
 
 ---

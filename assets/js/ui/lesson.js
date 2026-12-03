@@ -10,7 +10,27 @@
   let lastN = null;
   let query = "";
 
+  function activeSession() {
+    const s = HY.store.state;
+    const cur = HY.session.current(s);
+    return cur && !cur.done ? cur : null;
+  }
+
+  function resumeActive() {
+    if (!activeSession()) return false;
+    C.toast("Resuming the session already in progress.", null);
+    HY.app.go("/session");
+    return true;
+  }
+
+  function startLesson() {
+    if (resumeActive()) return;
+    HY.session.build(HY.store.state, "lesson");
+    HY.app.go("/session");
+  }
+
   function practice(n, stage) {
+    if (resumeActive()) return;
     const s = HY.store.state;
     if (stage === "vocab") {
       if (!HY.session.unintroduced(s, n).length) {
@@ -82,10 +102,7 @@
             el("li", {}, "Next session, grammar and reading while the words are fresh."),
             el("li", {}, "Listening the following day, then writing."),
             el("li", {}, "Finish the week with the checkpoint when the plan calls for one.")),
-          C.btn("Continue this lesson", { kind: "primary", icon: "play", block: true, onClick: () => {
-            HY.session.build(s, "lesson");
-            HY.app.go("/session");
-          } })))
+          C.btn(activeSession() ? "Resume session" : "Continue this lesson", { kind: "primary", icon: "play", block: true, onClick: startLesson })))
     );
   }
 
@@ -272,12 +289,11 @@
       sub: L.en,
       actions: el("div", { class: "row gap" },
         C.btn("All lessons", { kind: "ghost", icon: "arrowLeft", onClick: () => HY.app.go("/lessons") }),
-        C.btn(HY.plan.lessonComplete(s, n) ? "Lesson complete" : "Continue lesson", {
+        C.btn(HY.plan.lessonComplete(s, n) ? "Lesson complete" : activeSession() ? "Resume session" : "Continue lesson", {
           kind: "primary", icon: HY.plan.lessonComplete(s, n) ? "check" : "play",
           onClick: () => {
             if (HY.plan.lessonComplete(s, n)) { practice(n, nextStage); return; }
-            HY.session.build(s, "lesson");
-            HY.app.go("/session");
+            startLesson();
           }
         })),
       wide: true,
