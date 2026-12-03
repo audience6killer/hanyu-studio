@@ -1,7 +1,7 @@
 {
-  "name": "HSK5 Studio",
-  "short_name": "HSK5",
-  "description": "A local-first HSK Standard Course 5 study desk: spaced vocabulary, grammar, reading, listening and typed writing.",
+  "name": "Hanyu Studio",
+  "short_name": "Hanyu",
+  "description": "A local-first HSK Standard Course 5 study desk: spaced vocabulary, grammar, reading, listening, speaking and typed writing.",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",

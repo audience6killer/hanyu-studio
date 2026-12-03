@@ -1,7 +1,7 @@
-/* HSK5 Studio offline shell.
+/* Hanyu Studio offline shell.
  * Only same-origin GETs are cached. Supabase sync calls pass straight through.
  */
-const CACHE = "hsk5-studio-v5";
+const CACHE = "hanyu-studio-v5";
 const CORE = [
   "./",
   "./index.html",

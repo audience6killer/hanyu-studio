@@ -334,7 +334,7 @@
         el("div", { class: "row gap wrap" },
           C.btn("Export backup", { kind: "primary", icon: "download", onClick: () => {
             HY.store.flush();
-            U.download("hanyu-hsk5-" + U.today() + ".json", JSON.stringify(HY.store.exportObject(), null, 1));
+            U.download("hanyu-studio-" + U.today() + ".json", JSON.stringify(HY.store.exportObject(), null, 1));
           } }),
           importBtn(),
           C.btn("Reset everything", { kind: "danger", icon: "warn", onClick: () => {
@@ -362,7 +362,7 @@
           el("p", {}, "You skipped the fifteen-minute calibration. It finds rusty HSK4 words and sets a more honest review load."),
           C.btn("Run calibration", { kind: "primary", icon: "target", onClick: () => HY.app.go("/diagnostic") }))),
       C.card({ title: "About & sources" },
-        el("p", { class: "small" }, "A personal study desk for HSK Standard Course 5 (HSK 2.0). Vocabulary follows the textbook's lesson order; readings, dictation, grammar explanations and writing prompts are original study material written for this app. It is not affiliated with the textbook publisher, Hanban/CTI, or any exam board."),
+        el("p", { class: "small" }, "Hanyu Studio — a personal study desk for HSK Standard Course 5 (HSK 2.0). Vocabulary follows the textbook's lesson order; readings, dictation, grammar explanations and writing prompts are original study material written for this app. It is not affiliated with the textbook publisher, Hanban/CTI, or any exam board."),
         el("ul", { class: "plain-list small" },
           el("li", {}, "Vocabulary glosses adapted from CC-CEDICT (CC BY-SA 3.0)."),
           el("li", {}, "HSK 2.0 level lists via the MIT-licensed complete-hsk-vocabulary project."),

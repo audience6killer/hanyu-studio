@@ -60,7 +60,7 @@
       el("a", { class: "brand", href: "#/home" },
         el("span", { class: "brand-mark" }, "汉"),
         el("span", { class: "brand-text" },
-          el("strong", {}, "HSK5 Studio"),
+          el("strong", {}, "Hanyu Studio"),
           el("small", {}, "第五级 · study desk"))),
       nav,
       el("div", { class: "sidebar-foot" },
@@ -160,7 +160,7 @@
           el("pre", { class: "error-pre" }, String(e && e.stack || e)))
       }));
     }
-    document.title = HY.app.title + " · HSK5 Studio";
+    document.title = HY.app.title + " · Hanyu Studio";
 
     // chrome
     const active = activeView(route.view);

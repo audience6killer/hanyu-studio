@@ -1,4 +1,4 @@
-# Porting HSK5 Studio to Japanese and English
+# Porting Hanyu Studio to Japanese and English
 
 > A handoff manual for AI agents (and humans) who will build sibling language instances.
 >
@@ -162,7 +162,7 @@ Everything the learner does lives in one object saved to `localStorage` under `h
 - Always writes `deploy/assets/js/data/config.js` from the environment (empty if unset).
 - Injects `supabase/schema.sql` into `setup.html`.
 - Hashes every deployable file (except `sw.js`) and stamps `sw.js` with a new cache name.
-- `tools/prepare_deploy.py` does the same and also creates `hsk5-studio-site.zip`.
+- `tools/prepare_deploy.py` does the same and also creates `hanyu-studio-site.zip`.
 - Netlify uses `npm run build`, publishes `deploy/`, Node 20.
 - Optional AI writing review: `netlify/functions/review-writing.mjs` receives a composition from the app and calls DeepSeek with a server-side `DEEPSEEK_API_KEY`. It is Netlify-only, and the key never reaches the browser.
 - Optional DeepSeek speech: `netlify/functions/tts.mjs` returns WAV audio for one short sentence; the app caches it in Cache Storage and plays it with speed/pitch preservation. Same key and hosting constraint.

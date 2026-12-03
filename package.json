@@ -1,9 +1,9 @@
 {
-  "name": "hsk5-studio",
+  "name": "hanyu-studio",
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Local-first HSK5 study desk with optional Supabase sync",
+  "description": "Hanyu Studio — local-first HSK5 study desk with optional DeepSeek features",
   "scripts": {
     "build": "node tools/prepare_deploy.mjs"
   },

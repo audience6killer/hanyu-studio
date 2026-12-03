@@ -1,4 +1,4 @@
-name: Deploy HSK5 Studio
+name: Deploy Hanyu Studio
 
 # GitHub Actions is manual-only while the account is billing-locked.
 # Netlify (or Cloudflare Pages) handles automatic deploys from main.

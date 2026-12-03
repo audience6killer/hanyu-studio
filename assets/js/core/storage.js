@@ -145,7 +145,7 @@
         };
       }
       return {
-        app: "hanyu-hsk5",
+        app: "hanyu-studio",
         version: VERSION,
         exportedAt: new Date().toISOString(),
         state: copy

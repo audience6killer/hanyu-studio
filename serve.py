@@ -1,4 +1,4 @@
-"""Optional local server for HSK5 Studio.
+"""Optional local server for Hanyu Studio.
 
 Opening index.html directly works in most browsers, but some block localStorage
 for file:// pages. Run this instead:
@@ -33,7 +33,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serve HSK5 Studio locally")
+    parser = argparse.ArgumentParser(description="Serve Hanyu Studio locally")
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
@@ -42,7 +42,7 @@ def main() -> None:
     with socketserver.ThreadingTCPServer(("127.0.0.1", args.port), handler) as httpd:
         httpd.daemon_threads = True
         url = f"http://127.0.0.1:{args.port}/index.html"
-        print(f"HSK5 Studio: {url}")
+        print(f"Hanyu Studio: {url}")
         print("Press Ctrl+C to stop.")
         if not args.no_browser:
             threading.Timer(0.6, lambda: webbrowser.open(url)).start()

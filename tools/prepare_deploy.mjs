@@ -123,10 +123,10 @@ for (const match of sw.matchAll(/"\.\/([^"]+)"/g)) {
 }
 if (missing.length) throw new Error(`service worker references missing files: ${[...new Set(missing)].join(", ")}`);
 if (!CACHE_RE.test(sw)) throw new Error("sw.js is missing the CACHE constant");
-sw = sw.replace(CACHE_RE, `const CACHE = "hsk5-studio-${buildId}";`);
+sw = sw.replace(CACHE_RE, `const CACHE = "hanyu-studio-${buildId}";`);
 fs.writeFileSync(path.join(OUT, "sw.js"), sw);
 
 const total = walk(OUT).reduce((sum, full) => sum + fs.statSync(full).size, 0);
 console.log(`deploy/ ready: ${(total / 1024).toFixed(0)} KB`);
-console.log(`cache:         hsk5-studio-${buildId}`);
+console.log(`cache:         hanyu-studio-${buildId}`);
 console.log("Netlify/Cloudflare publish directory: deploy");

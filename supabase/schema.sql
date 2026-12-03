@@ -1,4 +1,4 @@
--- HSK5 Studio / Supabase sync schema
+-- Hanyu Studio / Supabase sync schema
 -- Run this once in the Supabase SQL editor for your project.
 -- It creates one row per authenticated user and an atomic save function
 -- that refuses to overwrite a newer revision.

@@ -3,7 +3,7 @@
     python tools/prepare_deploy.py
 
 Creates deploy/ (index.html, setup.html, service worker, manifest, assets)
-and hsk5-studio-site.zip. Netlify Drop or Cloudflare Pages can consume either.
+and hanyu-studio-site.zip. Netlify Drop or Cloudflare Pages can consume either.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "deploy")
-ZIP = os.path.join(ROOT, "hsk5-studio-site.zip")
+ZIP = os.path.join(ROOT, "hanyu-studio-site.zip")
 
 
 def copy_file(rel: str) -> None:
@@ -108,7 +108,7 @@ def main() -> None:
             missing.append(rel)
     if missing:
         raise SystemExit("service worker references missing files: " + ", ".join(sorted(set(missing))))
-    sw, stamped = re.subn(r'const CACHE = "[^"]+";', f'const CACHE = "hsk5-studio-{build_id}";', sw, count=1)
+    sw, stamped = re.subn(r'const CACHE = "[^"]+";', f'const CACHE = "hanyu-studio-{build_id}";', sw, count=1)
     if stamped != 1:
         raise SystemExit("sw.js is missing the CACHE constant")
     with open(os.path.join(OUT, "sw.js"), "w", encoding="utf-8") as f:
@@ -123,7 +123,7 @@ def main() -> None:
 
     total = sum(os.path.getsize(os.path.join(b, n)) for b, _d, fs in os.walk(OUT) for n in fs)
     print(f"deploy/ ready: {total / 1024:.0f} KB")
-    print(f"cache:         hsk5-studio-{build_id}")
+    print(f"cache:         hanyu-studio-{build_id}")
     print(f"zip ready:     {os.path.getsize(ZIP) / 1024:.0f} KB  -> {ZIP}")
     print("Next: drag deploy/ or the zip to https://app.netlify.com/drop")
     print("      or Cloudflare Pages Direct Upload. GitHub Actions does this automatically.")

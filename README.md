@@ -1,4 +1,4 @@
-# HSK5 Studio
+# Hanyu Studio
 
 A local-first study desk for resuming **HSK Standard Course 5** after a long gap. It covers vocabulary, grammar, reading, listening, typed writing and optional speaking practice — with no pronunciation scoring — and schedules the next six months for short sessions at work.
 
@@ -137,7 +137,7 @@ One-time setup, from this folder:
 ```powershell
 git init -b main
 git add .
-git commit -m "HSK5 Studio"
+git commit -m "Hanyu Studio"
 git remote add origin https://github.com/USER/REPO.git
 git push -u origin main
 ```
@@ -145,16 +145,16 @@ git push -u origin main
 Then, in the GitHub repository:
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Open **Actions → Deploy HSK5 Studio** and confirm the run is green.
+2. Open **Actions → Deploy Hanyu Studio** and confirm the run is green.
 3. The site is at `https://USER.github.io/REPO/` (or a custom domain configured under Pages).
 
 Notes:
 
-- **`deploy/` and `hsk5-studio-site.zip` are ignored** and rebuilt by CI. Keep them for a local drag-and-drop deploy; do not commit them.
+- **`deploy/` and `hanyu-studio-site.zip` are ignored** and rebuilt by CI. Keep them for a local drag-and-drop deploy; do not commit them.
 - **Private repositories:** Pages on a free plan requires a public repository. The repository contains no Supabase keys or study data; the project URL and anon key are build-time variables or are entered in Settings at runtime. If you need a private repo, use the Netlify/Cloudflare alternatives below.
 - **PWA updates:** the cache name changes with the bundle hash, so an installed iPhone app installs the new assets on its next online launch.
 - **Supabase Site URL:** if email confirmation is on, set Authentication → URL Configuration → Site URL to the deployed URL (including the `/REPO/` path).
-- **Manual re-run:** Actions → Deploy HSK5 Studio → Run workflow. The workflow also runs on `workflow_dispatch`.
+- **Manual re-run:** Actions → Deploy Hanyu Studio → Run workflow. The workflow also runs on `workflow_dispatch`.
 - **Custom domain:** add it under Pages, then update the Supabase Site URL and sign in again on the phone (the browser origin and therefore local storage are new; cloud sync restores progress).
 - If your default branch is not `main`, change the `branches` entry in the workflow.
 
@@ -171,7 +171,7 @@ GitHub Pages is free for **public** repositories. Private-repo Pages requires Gi
 3. Netlify reads the included `netlify.toml`: build command `npm run build`, publish directory `deploy`. No Python is needed.
 4. Set the production branch to `main`. The first deploy starts; every later push to `main` redeploys automatically.
 5. Use the `*.netlify.app` HTTPS URL as the Supabase Site URL and open it on the iPhone → Share → Add to Home Screen.
-6. The Pages workflow is already manual-only while billing is locked, so it will not run on pushes. You can leave it for later or disable it under **Actions → Deploy HSK5 Studio → … → Disable workflow**.
+6. The Pages workflow is already manual-only while billing is locked, so it will not run on pushes. You can leave it for later or disable it under **Actions → Deploy Hanyu Studio → … → Disable workflow**.
 
 **3. Cloudflare Pages (also free, private repos supported).**
 
@@ -304,7 +304,7 @@ netlify/functions/asr.mjs   optional DeepSeek speech-to-text proxy
 netlify/functions/speak-review.mjs  optional DeepSeek grammar/vocabulary review of a transcript
 package.json                npm build entry point and Node engine
 .nvmrc                      Node 20 for Netlify/Cloudflare builds
-tools/prepare_deploy.py     Python build: deploy/ plus hsk5-studio-site.zip
+tools/prepare_deploy.py     Python build: deploy/ plus hanyu-studio-site.zip
 tools/prepare_deploy.mjs    Node build used by Netlify/Cloudflare and CI
 tools/build_content.py      regenerate lessons.js from content/
 tools/build_tapdata.py      regenerate tap.js from content/ and the CC-CEDICT / pinyin / jieba caches
@@ -315,7 +315,7 @@ start-server.bat            Windows shortcut for serve.py
 STUDY_PLAN.md               plan and exam mapping
 PORTING.md                  handoff guide for building Japanese/English instances
 deploy/                     generated static site (safe to drag to Netlify)
-hsk5-studio-site.zip        generated drag-and-drop bundle
+hanyu-studio-site.zip       generated drag-and-drop bundle
 ```
 
 To change content, edit `content/lesson-NN.json`, then rebuild:

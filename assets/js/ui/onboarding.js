@@ -143,7 +143,7 @@
     const canNext = step !== 0 || U.daysBetween(U.today(), draft.targetDate) >= 56;
     const body = el("div", { class: "onboard" },
       el("div", { class: "onboard-head" },
-        el("div", { class: "onboard-kicker" }, "HSK Standard Course 5 · companion"),
+        el("div", { class: "onboard-kicker" }, "Hanyu Studio · HSK Standard Course 5"),
         el("h1", { class: "onboard-title" }, "Pick up where you stopped."),
         el("p", { class: "onboard-sub" }, "A quiet desk for reading, listening, vocabulary and typed writing — built around the book you already own.")),
       dots(),
