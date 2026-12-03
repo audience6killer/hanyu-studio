@@ -522,10 +522,11 @@
       const count = el("span", { class: "char-count" }, "0 字");
       const checks = el("div", { class: "write-checks" });
       const submit = C.btn("Submit composition", { kind: "primary", onClick: submitIt });
+      const speak = C.btn("Speaking practice", { kind: "soft", icon: "mic", onClick: () => HY.speaking.open({ prompt: wr.prompt, required: wr.required_words, lesson: it.lesson, note: "This is extra speaking practice. You can still type and submit the composition below to finish the stage." }) });
       wrap.appendChild(ta);
       wrap.appendChild(el("div", { class: "row between write-meta" }, count, el("span", { class: "muted tiny" }, "Minimum " + wr.min_chars + " characters · typed, no handwriting")));
       wrap.appendChild(checks);
-      wrap.appendChild(el("div", { class: "row end" }, submit));
+      wrap.appendChild(el("div", { class: "row end" }, speak, submit));
 
       function insertWord(w) {
         const start = ta.selectionStart || ta.value.length;

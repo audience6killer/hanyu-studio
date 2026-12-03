@@ -257,7 +257,15 @@
 
   C.modal = function (opts) {
     const root = U.$("#modal-root") || document.body;
-    const close = () => { backdrop.classList.add("out"); setTimeout(() => backdrop.remove(), 180); document.removeEventListener("keydown", onKey); };
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      backdrop.classList.add("out");
+      setTimeout(() => backdrop.remove(), 180);
+      document.removeEventListener("keydown", onKey);
+      if (opts.onClose) { try { opts.onClose(); } catch (e) { /* cleanup is best-effort */ } }
+    };
     const onKey = (e) => { if (e.key === "Escape") close(); };
     const body = el("div", { class: "modal-body" }, opts.body);
     const foot = opts.actions ? el("div", { class: "modal-foot" }, opts.actions) : null;

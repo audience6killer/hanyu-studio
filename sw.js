@@ -28,6 +28,7 @@ const CORE = [
   "./assets/js/ui/onboarding.js",
   "./assets/js/ui/dashboard.js",
   "./assets/js/ui/session.js",
+  "./assets/js/ui/speaking.js",
   "./assets/js/ui/lessons.js",
   "./assets/js/ui/lesson.js",
   "./assets/js/ui/review.js",

@@ -416,6 +416,13 @@
     });
     out.writing = Array.from(writing.values()).sort((x, y) => num(x.at) - num(y.at)).slice(-300);
 
+    const speaking = new Map();
+    (a.speaking || []).concat(b.speaking || []).forEach((x) => {
+      const k = String(x.at || (x.date || "") + "|" + (x.lesson || ""));
+      if (!speaking.has(k)) speaking.set(k, x);
+    });
+    out.speaking = Array.from(speaking.values()).sort((x, y) => num(x.at) - num(y.at)).slice(-200);
+
     out.skillStats = {};
     for (const skill of ["rec", "prod", "listen"]) {
       const sa = (a.skillStats || {})[skill] || {}, sb = (b.skillStats || {})[skill] || {};

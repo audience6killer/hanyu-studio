@@ -209,9 +209,11 @@
         el("div", { class: "fact-list compact" },
           fact("Minimum length", wr.min_chars + " characters"),
           fact("Format", "Typed, no handwriting"),
+          fact("Speaking", "Record up to 30s; DeepSeek transcribes and reviews"),
           fact("Feedback", "Model answer + self-rating")),
         el("div", { class: "row gap" },
           C.btn("Start writing", { kind: "primary", icon: "pen", onClick: () => practice(L.n, "writing") }),
+          C.btn("Speaking practice", { kind: "soft", icon: "mic", onClick: () => HY.speaking.open({ prompt: wr.prompt, required: wr.required_words, lesson: L.n }) }),
           C.btn("Show model after trying", { kind: "ghost", icon: "eye", onClick: (e) => {
             const m = e.currentTarget.closest(".card").querySelector(".model-reveal");
             m.classList.toggle("hidden");

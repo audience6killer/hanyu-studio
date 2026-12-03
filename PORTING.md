@@ -48,7 +48,7 @@ Questions that must be answered by the human before content work:
 4. **How many minutes per weekday, and how many days per week?** The current design assumes 35 minutes and five weekdays.
 5. **Is the interface English or Spanish?** The Japanese instance can reuse the English shell; the English instance should normally use a Spanish interface. Content explanations follow the learner’s L1.
 6. **One device or computer + phone sync?** Sync determines whether a Supabase project is needed at all.
-7. **Is speaking out of scope?** The current app deliberately has no speaking practice. Keep that constraint unless the human explicitly changes it.
+7. **Is speaking practice in scope?** The current app has optional speaking practice that records audio and reviews the transcript, but deliberately no pronunciation scoring. Keep the no-pronunciation-scoring constraint unless the human explicitly changes it.
 
 ### Learner language differs by instance
 
@@ -70,7 +70,7 @@ These are the decisions that make the app what it is. Keep them unless the human
 2. **Plain HTML/CSS/classic JavaScript.** `index.html` loads scripts in order; each module attaches to `window.HY`. Do not introduce React, Vite, TypeScript, or a bundler for a port. The simplicity is the feature.
 3. **Data is committed as JavaScript.** `assets/js/data/vocab.js`, `lessons.js`, `tap.js`, and `config.js` are static globals. The app never fetches lesson data from an API.
 4. **Three review skills per word.** Recognition, production, listening. Each is scheduled independently.
-5. **Typed production, no handwriting, no speaking.** The learner types the target word or composition. There is no pronunciation scoring and no speech recording.
+5. **Typed production, no handwriting, no pronunciation scoring.** The learner types target words and compositions. Optional speaking practice records audio and reviews the transcript, but it does not measure pronunciation, tones, or accent.
 6. **SM-2-style spaced repetition.** Binary correct/incorrect grading; no self-rated Hard/Easy buttons.
 7. **A plan, not a content dump.** The app calculates a target-date plan, adapts new-word load to the review backlog, and shows pace honestly.
 8. **Optional, local-first sync.** Every answer is saved to `localStorage` first. Supabase is an optional mirror, never the source of truth.
@@ -166,6 +166,7 @@ Everything the learner does lives in one object saved to `localStorage` under `h
 - Netlify uses `npm run build`, publishes `deploy/`, Node 20.
 - Optional AI writing review: `netlify/functions/review-writing.mjs` receives a composition from the app and calls DeepSeek with a server-side `DEEPSEEK_API_KEY`. It is Netlify-only, and the key never reaches the browser.
 - Optional DeepSeek speech: `netlify/functions/tts.mjs` returns WAV audio for one short sentence; the app caches it in Cache Storage and plays it with speed/pitch preservation. Same key and hosting constraint.
+- Optional speaking practice: `netlify/functions/asr.mjs` transcribes a short WAV recording, then `netlify/functions/speak-review.mjs` reviews the transcript for grammar, vocabulary and task coverage. This is not pronunciation assessment.
 
 ---
 
@@ -245,13 +246,13 @@ These decisions are the product. Document any change in the new instance brief.
 
 **Porting:** For Japanese, count CJK + kana and use the IME; for English, use word count and CEFR-style task types. Keep the rubric transparent. Tell the learner to have a human check style. Do not present the heuristic as an official score.
 
-### 4.9 No speaking
+### 4.9 No pronunciation scoring; optional speaking practice
 
-**Current:** Deliberately absent. Nothing records or scores pronunciation.
+**Current:** The scheduled skills remain reading, typing and listening. An optional speaking practice records up to 30 seconds, sends the audio to DeepSeek ASR, and reviews the transcript for grammar, vocabulary and task coverage. Nothing measures pronunciation, tones, or accent. The app does not keep the recording; it saves the transcript and feedback.
 
-**Why:** Browser speech recognition is unreliable, feedback is hard, and the user explicitly excluded speaking. Listening still exercises phonology.
+**Why:** ASR can reveal whether the intended words were recognized, but it is not a reliable pronunciation judge. The original product excluded speaking; the optional practice adds output without pretending to certify pronunciation.
 
-**Porting:** Keep it out unless the human asks. If speaking is added later, make it a separate, clearly optional module; do not silently turn the app into a pronunciation trainer.
+**Porting:** Keep the caveat visible wherever speaking is offered. Do not turn an ASR transcript into a pronunciation score. If a real pronunciation-assessment service is added later, make it a separate, clearly labeled feature.
 
 ### 4.10 Local-first, privacy-preserving
 
@@ -840,6 +841,7 @@ Open `deploy/index.html` or the served URL. Keep a clean browser profile for fir
 - [ ] Writing: target words insert, unit count, submit, saved attempt.
 - [ ] AI review: configured key returns feedback; missing key shows the setup message; the browser request contains no API key.
 - [ ] DeepSeek voices: Stella/Tide play, speed changes without pitch shift on a current iPhone, cached audio replays, and the device-voice fallback works.
+- [ ] Speaking practice: microphone permission, 30-second recording, WAV conversion, ASR transcript, grammar/vocabulary feedback, and transcript/feedback saved; verify that no pronunciation score is shown.
 - [ ] Checkpoint: timer, sections, submit, report.
 - [ ] Stats: streak, heatmap, accuracy by skill, forecast.
 - [ ] Export/import backup; no tokens in export.
@@ -991,6 +993,8 @@ A new instance is done when:
 | `supabase/schema.sql` | Table, RLS, `save_progress` |
 | `netlify/functions/review-writing.mjs` | Optional DeepSeek writing-review proxy (server-side key) |
 | `netlify/functions/tts.mjs` | Optional DeepSeek speech proxy (server-side key, cached audio) |
+| `netlify/functions/asr.mjs` | Optional DeepSeek speech-to-text proxy |
+| `netlify/functions/speak-review.mjs` | Optional DeepSeek grammar/vocabulary review of a transcript |
 | `setup.html` | Supabase/hosting walkthrough with injected SQL |
 | `README.md` | User/developer documentation |
 | `CONTENT_SPEC.md` | Chinese lesson authoring spec |

@@ -1,6 +1,6 @@
 # HSK5 Studio
 
-A local-first study desk for resuming **HSK Standard Course 5** after a long gap. It covers vocabulary, grammar, reading, listening and typed writing — everything except speaking — and schedules the next six months for short sessions at work.
+A local-first study desk for resuming **HSK Standard Course 5** after a long gap. It covers vocabulary, grammar, reading, listening, typed writing and optional speaking practice — with no pronunciation scoring — and schedules the next six months for short sessions at work.
 
 It runs entirely in the browser. Local progress needs no account and no network. If you want the same progress on your iPhone, connect your own Supabase project and add the app to the home screen; only a sanitized progress snapshot is sent there.
 
@@ -76,7 +76,7 @@ Notes:
 - Email and password cannot be baked in, and should not be: each device signs in once so Supabase can authorize that user's row. Local storage is origin-specific, so after moving from a local server to the Netlify URL, export a backup on the old origin and import it on the new one.
 - The database itself is still created once in Supabase by running `supabase/schema.sql`. Netlify environment variables configure the client, not the Postgres schema.
 
-### Optional: DeepSeek writing feedback and voices
+### Optional: DeepSeek writing feedback, voices and speaking
 
 The writing stage has an optional **Review with DeepSeek** button, and the Audio settings can use two DeepSeek neural voices. The key lives in Netlify Functions, never in the browser.
 
@@ -85,7 +85,7 @@ The writing stage has an optional **Review with DeepSeek** button, and the Audio
    - `DEEPSEEK_API_KEY` = your key (required)
    - `DEEPSEEK_MODEL` = `deepseek-flash` (optional; `deepseek-v4-pro` also works)
    - Leave the scope at its default so the functions receive the key.
-3. Redeploy: **Deploys → Trigger deploy**. A normal deploy is enough to apply a new environment variable; clearing the build cache is not required. If you need a clean build, open the latest deploy → **Options → Clear cache and retry deploy**. Netlify deploys `netlify/functions/review-writing.mjs` and `netlify/functions/tts.mjs` from the repo; no extra build step. This requires a **Git-connected Netlify site** — dragging only the static `deploy/` folder does not include functions.
+3. Redeploy: **Deploys → Trigger deploy**. A normal deploy is enough to apply a new environment variable; clearing the build cache is not required. If you need a clean build, open the latest deploy → **Options → Clear cache and retry deploy**. Netlify deploys the DeepSeek functions (`review-writing.mjs`, `tts.mjs`, `asr.mjs`, `speak-review.mjs`) from the repo; no extra build step. This requires a **Git-connected Netlify site** — dragging only the static `deploy/` folder does not include functions.
 4. Submit a composition, then press **Review with DeepSeek**. A review usually takes a few seconds. Netlify's free synchronous function limit is 10 seconds; if it times out, try again or shorten the composition.
 
 ### DeepSeek voices
@@ -97,13 +97,24 @@ The writing stage has an optional **Review with DeepSeek** button, and the Audio
 - DeepSeek TTS is billed per character (Chinese characters count as two); the cache keeps repeated reviews cheap. **Clear audio cache** is next to the voice test.
 - Keep the project private: a public site exposes both paid functions.
 
+### Speaking practice
+
+**Lesson → Writing → Speaking practice**, or **Speaking practice** in a writing session, records a spoken answer using the lesson prompt and target words. In a session it is extra practice; the typed composition still needs to be submitted to finish the stage.
+
+1. Press **Start recording** and answer aloud for up to 30 seconds.
+2. The app converts the recording to 16 kHz mono WAV, sends it to DeepSeek speech-to-text, and shows the transcript.
+3. It then asks DeepSeek to review grammar, vocabulary, naturalness and task coverage.
+4. The transcript and feedback are saved with the attempt; the audio itself is not kept by the app.
+
+This checks **what the recognizer heard**, not pronunciation, tones or accent. A garbled transcript may be an ASR error, so re-record if it looks wrong. Microphone access needs HTTPS (the Netlify site) or localhost; allow the microphone in Safari's site settings.
+
 Cost and privacy:
 
-- The composition and task are sent to DeepSeek **only when you press Review**; audio text is sent **only when a DeepSeek voice plays**. Normal study, sync and offline use do not call DeepSeek.
-- The key is server-side. The browser calls `/.netlify/functions/review-writing` and `/.netlify/functions/tts`.
+- The composition and task are sent to DeepSeek **only when you press Review**; audio text is sent **only when a DeepSeek voice plays**; a recording is sent **only after you stop it**.
+- The key is server-side. The browser calls `/.netlify/functions/review-writing`, `/.netlify/functions/tts`, `/.netlify/functions/asr` and `/.netlify/functions/speak-review`.
 - API usage is billed to your DeepSeek account; the functions cap input and output size.
 - **Keep the Netlify project private.** If the site is public, anyone who finds the function URLs could spend your DeepSeek credits. Do not make the site public without adding your own authentication or rate limit in front of the functions.
-- DeepSeek feedback is practice feedback, not an official HSK score.
+- DeepSeek feedback is practice feedback, not an official HSK or pronunciation score.
 - Netlify Functions are Netlify-only. Cloudflare Pages and GitHub Pages do not run them; the features will report that they are unavailable there.
 
 
@@ -187,6 +198,7 @@ Both alternatives use the same Node build, the same SQL injection into `setup.ht
 | Listening | 180 dictation sentences, passage audio, per-section slow replay, character-level diff feedback |
 | Writing | 36 typed composition tasks with target words, model answers, self-rating and saved attempts |
 | AI feedback | Optional DeepSeek second opinion on a submitted composition, through a server-side Netlify Function |
+| Speaking practice | Record up to 30s; DeepSeek transcribes and reviews grammar, vocabulary and task coverage |
 | Voices | Device voices offline, or DeepSeek Stella/Tide neural audio with caching; speed applied by the player |
 | Review | Three spaced-repetition skills per word: reading recognition, typed recall, listening |
 | Exams | Five timed checkpoints plus a final mock-assembly test, with section scores and item review |
@@ -241,7 +253,7 @@ Sync is **local-first**. Every answer is written to `localStorage` immediately, 
 - **Field-level merge:**
   - words and cards: union; the later review wins, reps/lapses take the larger count;
   - lesson stages: union, completed lessons stay completed;
-  - exams and compositions: union by timestamp;
+  - exams, compositions and speaking attempts: union by timestamp;
   - daily totals: per-day maximum, so a session is not double-counted;
   - plan/settings: the most recently changed configuration wins, tracked by an explicit config timestamp;
   - an open session blocks sync so the runner is not replaced mid-card.
@@ -274,7 +286,7 @@ index.html                  the app
 manifest.webmanifest        PWA identity and icons
 sw.js                       offline shell cache
 .github/workflows/deploy.yml  CI: validate, rebuild and publish on push to main
-setup.html                  one-time Supabase, hosting and optional DeepSeek review/voice walkthrough
+setup.html                  one-time Supabase, hosting and optional DeepSeek review/voice/speaking walkthrough
 assets/css/app.css          visual design (light/dark, responsive)
 assets/js/core/             utilities, data, storage, SRS, plan, TTS, session, sync
 assets/js/ui/               screens
@@ -288,6 +300,8 @@ supabase/schema.sql         table, RLS and atomic save function
 netlify.toml                Netlify build config (npm build, publish deploy/, functions dir)
 netlify/functions/review-writing.mjs  optional DeepSeek writing-review proxy (server-side key)
 netlify/functions/tts.mjs   optional DeepSeek speech proxy (server-side key, cached audio)
+netlify/functions/asr.mjs   optional DeepSeek speech-to-text proxy
+netlify/functions/speak-review.mjs  optional DeepSeek grammar/vocabulary review of a transcript
 package.json                npm build entry point and Node engine
 .nvmrc                      Node 20 for Netlify/Cloudflare builds
 tools/prepare_deploy.py     Python build: deploy/ plus hsk5-studio-site.zip
@@ -316,7 +330,7 @@ python tools/prepare_deploy.py
 
 `build_tapdata.py` downloads CC-CEDICT, Unihan readings and jieba's word list into
 `data-src/` the first time (about 25 MB, build-time only). The generated `tap.js` is
-committed and precached by the service worker, so the app itself never fetches lesson data. Network use is limited to optional Supabase sync and the optional DeepSeek writing review and voices.
+committed and precached by the service worker, so the app itself never fetches lesson data. Network use is limited to optional Supabase sync and the optional DeepSeek writing review, voices and speaking practice.
 
 To rebuild the vocabulary data from source files, put the HSK JSON lists in `data-src/` and run `python tools/build_vocab.py`, then `python tools/export_source.py`.
 
@@ -328,8 +342,8 @@ To rebuild the vocabulary data from source files, put the HSK JSON lists in `dat
 - When sync is on, a progress snapshot is also stored in your Supabase project, protected by row-level security.
 - **Settings → Export backup** downloads a single JSON file without session tokens. **Import backup** replaces the current state and marks it as the newest configuration.
 - Clearing site data/browser storage deletes local progress. The cloud copy remains; sign in again to pull it, or restore a backup.
-- The app makes network requests only to your Supabase project and, when you press **Review with DeepSeek** or play a **DeepSeek voice**, to the Netlify functions that call DeepSeek. No remote fonts, analytics or background third-party calls. Composition and speech text are sent only for those explicit actions.
-- DeepSeek feedback and voices are optional; the app never stores the DeepSeek key in the browser. Keep the Netlify project private so the functions cannot be used by strangers.
+- The app makes network requests only to your Supabase project and, when you press **Review with DeepSeek**, play a **DeepSeek voice**, or stop a **speaking recording**, to the Netlify functions that call DeepSeek. No remote fonts, analytics or background third-party calls. Composition, speech text and recordings are sent only for those explicit actions.
+- DeepSeek feedback, voices and speaking practice are optional; the app never stores the DeepSeek key in the browser. Recordings are not kept by the app; only the transcript/feedback are saved. Keep the Netlify project private so the functions cannot be used by strangers.
 - Never paste a Supabase `service_role` key into the app. Only the public `anon` key belongs in a browser.
 
 ---
@@ -375,6 +389,11 @@ To rebuild the vocabulary data from source files, put the HSK JSON lists in `dat
 | "DeepSeek rejected the API key" | Check `DEEPSEEK_API_KEY`; create a fresh key if needed. The key is server-side, never in the app |
 | AI review times out or says DeepSeek unavailable | The function aborts at 9 seconds to stay inside Netlify's 10-second free-function limit. Try again, shorten the composition, or use a paid Netlify plan with a longer function timeout |
 | AI review suddenly costs a lot / unknown callers | The Netlify project is public. Make it private, or add authentication/rate limiting before the function |
+| Speaking practice says recording is unavailable | Microphone recording needs HTTPS (the Netlify URL) or localhost, iOS 14.3+, and Safari/Chrome. Allow the microphone for the site |
+| Microphone permission denied | Safari → aA menu → Website Settings → Microphone → Allow, then reload. iOS Settings → Safari → Microphone must also allow access |
+| “Cannot read the recording format” | The browser recorded a format it cannot decode. Update iOS/Safari, or use Chrome on the computer |
+| Transcript is empty or garbled | Speak closer to the phone, keep the answer under 30 seconds, and re-record. ASR errors are not grammar errors |
+| Speaking feedback says DeepSeek is busy/timeout | Each function has a 9-second limit; try a shorter answer or retry. The DeepSeek key and Netlify Functions deployment must be working for the writing/voice features too |
 | GitHub Actions fails at "Configure Pages" | Set **Settings → Pages → Source: GitHub Actions**. Private repositories need GitHub Pro (free Pages requires a public repo) |
 | Workflow does not run on push | The trigger is `main`. Change the branch in `.github/workflows/deploy.yml` if your default branch differs |
 | Site still looks old on iPhone | Close the home-screen app completely and reopen it while online; each CI build has a new service-worker cache hash |

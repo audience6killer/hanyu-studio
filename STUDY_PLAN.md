@@ -6,7 +6,7 @@ This is the reasoning behind the schedule the app generates. The app recalculate
 
 - You finished the HSK4 course, then stopped for a few years.
 - You are returning at HSK5, not starting from zero.
-- No speaking practice is required.
+- No speaking practice is required for the plan; optional speaking practice is extra output work, and nothing scores pronunciation.
 - Primary study time is at work: 30–45 focused minutes on weekdays, approximately five days a week.
 - Target: sit the HSK5 exam in roughly six months.
 
@@ -53,7 +53,7 @@ The checkpoint weeks are approximate: the app places them after the lesson block
 | Vocabulary (1,300 new words) | 1,367 book words in lesson order + 390 official-list gap words, each with reading, recall and listening schedules |
 | Grammar | 36 curated HSK5 patterns, each with explanation, examples, common mistake and two drills |
 
-Speaking is deliberately absent. Nothing in the app scores pronunciation.
+The scheduled plan excludes the separate HSK speaking test. Optional speaking practice records a short answer and reviews the transcript; nothing in the app scores pronunciation or tones.
 
 ## How to spend a 35-minute session
 

@@ -31,6 +31,7 @@
       days: {},
       exams: [],
       writing: [],
+      speaking: [],
       skillStats: { rec: { seen: 0, correct: 0 }, prod: { seen: 0, correct: 0 }, listen: { seen: 0, correct: 0 } },
       current: null,
       onboarded: false,
@@ -51,6 +52,7 @@
     if (!Array.isArray(out.sessions)) out.sessions = [];
     if (!Array.isArray(out.exams)) out.exams = [];
     if (!Array.isArray(out.writing)) out.writing = [];
+    if (!Array.isArray(out.speaking)) out.speaking = [];
     if (!out.days || typeof out.days !== "object") out.days = {};
     out.version = VERSION;
     return out;

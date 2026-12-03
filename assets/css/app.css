@@ -524,6 +524,17 @@ textarea.input { height: auto; padding: 10px 11px; line-height: 1.6; resize: ver
 .ai-feedback { margin-top: 12px; white-space: pre-wrap; line-height: 1.65; font-size: 13px; color: var(--ink-2); }
 .ai-feedback:empty { display: none; }
 .ai-feedback.bad { color: var(--bad); }
+.speaking { display: grid; gap: 12px; }
+.speaking-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.speaking-time { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.speaking-status { font-size: 12.5px; color: var(--muted); }
+.speaking-status.ok { color: var(--ok); }
+.speaking-status.bad { color: var(--bad); }
+.speaking-transcript { white-space: pre-wrap; line-height: 1.65; font-size: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--ink-2); }
+@media (max-width: 520px) {
+  .speaking-controls .btn { flex: 1; }
+  .speaking-time { flex-basis: 100%; margin-left: 0; }
+}
 .model-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface-2); }
 .model-zh { font-family: var(--serif); font-size: 17px; line-height: 1.9; margin-bottom: 8px; }
 .self-grade { margin-top: 4px; }

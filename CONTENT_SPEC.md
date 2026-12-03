@@ -2,8 +2,7 @@
 
 You are writing study content for a personal HSK Standard Course 5 companion app.
 The learner finished HSK4 a few years ago and is resuming at HSK5. He studies in short
-sessions at work, types his Chinese (no handwriting, no speaking practice), and is
-targeting the HSK5 exam in about six months.
+sessions at work, types his Chinese (no handwriting), and is targeting the HSK5 exam in about six months. Optional speaking practice reuses the writing prompt; this spec does not add separate speaking content.
 
 Write **original** material. Do not copy or paraphrase the textbook's passages, and do
 not reproduce any textbook exercise verbatim. Vocabulary lists are facts; the prose,
