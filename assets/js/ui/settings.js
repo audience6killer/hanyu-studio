@@ -50,7 +50,7 @@
      * nothing project-shaped left to type on a device: sign in, that is all. */
     const baked = HY.sync.usesSiteConfig();
     const host = (() => { try { return new URL(cfg.url).host; } catch (e) { return cfg.url || ""; } })();
-    const card = C.card({ title: "Cloud sync", sub: "The same progress on this computer and your iPhone. Local-first, always." });
+    const card = C.card({ title: "Cloud sync", sub: "Automatic cloud sync, with a local cache for offline study." });
     const body = card.querySelector(".card-body");
     let working = false;
     const add = (...kids) => kids.forEach((k) => { if (k) body.appendChild(k); });
@@ -146,7 +146,7 @@
       add(
         el("div", { class: "sync-status" },
           el("span", { class: "sync-dot idle" }),
-          el("div", { class: "sync-status-main" }, el("strong", {}, "Connected to " + (host || "your project")), el("span", { class: "muted small" }, "Sign in to pull your progress.")),
+          el("div", { class: "sync-status-main" }, el("strong", {}, "Connected to " + (host || "your project")), el("span", { class: "muted small" }, "Sign in and your cloud progress loads automatically.")),
           el("span", { class: "pill pill-muted" }, "signed out")),
         baked ? C.notice("info", el("div", {}, "This site is already pointed at your sync project. ",
           "Sign in with the account you created there, or create it here first; the project URL and key are a deploy setting, not something to paste on each device.")) : null,
@@ -177,25 +177,10 @@
         el("span", { class: "pill " + (offline ? "pill-muted" : st.lastError ? "pill-red" : "pill-jade") }, "rev " + (cfg.baseRev || 0))),
       offline ? C.notice("info", "Offline. Local progress is safe; sync resumes automatically when the connection returns.") :
         st.lastError ? C.notice("warn", el("div", {}, el("strong", {}, "Last sync failed. "), st.lastError)) : null,
-      el("label", { class: "check-inline" },
-        el("input", { type: "checkbox", checked: cfg.enabled !== false, onchange: (e) => {
-          HY.sync.saveConfig({ enabled: e.target.checked });
-          C.toast(e.target.checked ? "Auto-sync on." : "Auto-sync off.", null);
-        } }),
-        el("span", {}, "Auto-sync after sessions and setting changes")),
+      C.notice("info", el("div", {}, el("strong", {}, "Cloud-first. "),
+        "Progress saves automatically after each session and whenever you return to the app. The local copy is a cache for offline study, so there is no manual upload or download step.")),
       el("div", { class: "sync-actions" },
-        C.btn("Sync now", { kind: "primary", icon: "refresh", onClick: () => manual(() => HY.sync.syncNow({}), "Synced.") }),
-        C.btn("Upload this device", { kind: "soft", icon: "upload", onClick: () => {
-          C.confirm("Upload this device over the cloud copy?", "This device's snapshot replaces the cloud copy. Other devices merge it on their next sync. Export a backup first if unsure.", "Upload").then((ok) => {
-            if (ok) manual(() => HY.sync.upload(), "Cloud copy replaced with this device.");
-          });
-        } }),
-        C.btn("Download from cloud", { kind: "ghost", icon: "download", onClick: () => {
-          C.confirm("Replace this device with the cloud copy?", "Local progress on this device is replaced. This is the right choice on a fresh phone; export a backup if this device has work you want to keep.", "Download").then((ok) => {
-            if (!ok) return;
-            manual(() => HY.sync.download().then(() => HY.app.go("/home")), "Cloud copy loaded.");
-          });
-        } }),
+        st.lastError ? C.btn("Retry", { kind: "soft", icon: "refresh", onClick: () => manual(() => HY.sync.syncNow({}), "Synced.") }) : null,
         C.btn("Sign out", { kind: "ghost", icon: "lock", onClick: () => {
           HY.sync.signOut().then(() => {
             C.toast("Signed out. Local progress remains.");
@@ -203,7 +188,7 @@
           }).catch(() => { C.toast("Signed out locally.", "warn"); HY.app.refresh(); });
         } })),
       el("p", { class: "muted tiny" },
-        "Sync merges word cards, lesson stages, daily totals and attempts; newer settings win. ",
+        "Automatic sync merges word cards, lesson stages, daily totals and attempts; newer settings win. ",
         el("span", {}, "Last sync: " + (st.lastSyncAt ? new Date(st.lastSyncAt).toLocaleString() : "not yet") + ". "),
         guide)
     );
@@ -216,7 +201,7 @@
       return C.page({
         eyebrow: "Settings",
         title: "Restore or start setup",
-        sub: "If you already sync on another device, pull it down here before creating a new plan.",
+        sub: "If you already sync on another device, sign in; the cloud copy loads automatically before you create a new plan.",
         body: el("div", {},
           cloudCard(s),
           C.card({ title: "Study setup" },

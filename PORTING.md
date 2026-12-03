@@ -66,14 +66,14 @@ The current data schema uses fields named `en` (`en` gloss, `title_en`, `explain
 
 These are the decisions that make the app what it is. Keep them unless the human explicitly asks for a different product.
 
-1. **Static, local-first web app.** No application server and no build framework. Optional serverless helpers are allowed (Supabase for sync; Netlify Functions for AI feedback and speech), but the app must open from `index.html` and work offline after the first load. Normal study never depends on either service.
+1. **Static, cloud-backed web app.** No application server and no build framework. Supabase is the canonical store; `localStorage` is an offline cache. Optional Netlify Functions provide AI feedback and speech. The app must open from `index.html` and keep working offline after the first load.
 2. **Plain HTML/CSS/classic JavaScript.** `index.html` loads scripts in order; each module attaches to `window.HY`. Do not introduce React, Vite, TypeScript, or a bundler for a port. The simplicity is the feature.
 3. **Data is committed as JavaScript.** `assets/js/data/vocab.js`, `lessons.js`, `tap.js`, and `config.js` are static globals. The app never fetches lesson data from an API.
 4. **Three review skills per word.** Recognition, production, listening. Each is scheduled independently.
 5. **Typed production, no handwriting, no pronunciation scoring.** The learner types target words and compositions. Optional speaking practice records audio and reviews the transcript, but it does not measure pronunciation, tones, or accent.
 6. **SM-2-style spaced repetition.** Binary correct/incorrect grading; no self-rated Hard/Easy buttons.
 7. **A plan, not a content dump.** The app calculates a target-date plan, adapts new-word load to the review backlog, and shows pace honestly.
-8. **Optional, local-first sync.** Every answer is saved to `localStorage` first. Supabase is an optional mirror, never the source of truth.
+8. **Automatic cloud sync with a local cache.** Every answer is written to `localStorage` immediately, but Supabase is the canonical copy. The app syncs at startup, after sessions and on reconnect; there are no manual upload/download steps.
 9. **Original content.** Textbook vocabulary lists are facts; passages, questions, explanations, and model answers must be original. Never copy textbook prose or exercises.
 10. **PWA/offline.** Service worker, manifest, home-screen install, browser TTS. No audio files.
 11. **No secrets in the browser.** Only the Supabase anon/publishable key. Never `service_role` or a secret key.
@@ -151,6 +151,8 @@ Everything the learner does lives in one object saved to `localStorage` under `h
 
 - Supabase Auth email/password through GoTrue REST endpoints.
 - One row in `public.progress` per auth user (`user_id` primary key), JSONB snapshot + `rev`.
+- Supabase is canonical; `localStorage` is the cache/offline fallback.
+- Startup sync runs before the first screen when signed in; sessions, local changes, tab return and reconnect trigger automatic sync. No manual upload/download.
 - Pull, merge field-by-field, push with expected `rev`, retry on conflict.
 - Writes go through the `save_progress` security-definer RPC; the table is read-only to the authenticated user.
 - RLS limits each user to their own row.
@@ -254,13 +256,13 @@ These decisions are the product. Document any change in the new instance brief.
 
 **Porting:** Keep the caveat visible wherever speaking is offered. Do not turn an ASR transcript into a pronunciation score. If a real pronunciation-assessment service is added later, make it a separate, clearly labeled feature.
 
-### 4.10 Local-first, privacy-preserving
+### 4.10 Cloud-backed, privacy-preserving
 
-**Current:** All study data is in the browser. Sync is optional and sends one sanitized snapshot per account. No analytics, no remote fonts, no background third-party calls. The only other outbound service is DeepSeek, used for the optional writing review and optional speech; both send text only on an explicit action, and the API key stays in a Netlify Function.
+**Current:** Supabase holds the canonical progress snapshot; the browser keeps a local cache for speed and offline study. Sync is automatic at startup (before the first screen when signed in), after sessions, a few seconds after changes outside a session, on tab return and on reconnect. There are no manual upload/download controls. No analytics, no remote fonts and no background third-party calls; the optional DeepSeek review/speech send text only on explicit actions, and the key stays in a Netlify Function.
 
-**Why:** The app is used at work; progress should survive network outages and not depend on a service. Sync exists for the phone, not as the source of truth.
+**Why:** The user studies on a phone and a computer and wants the cloud copy to be current without remembering to press Sync. The local cache prevents work loss and keeps the desk usable on a train or a flaky office network.
 
-**Porting:** Keep the local-first architecture and the “sync optional” UX. Do not add telemetry. If you add a new backend, keep it optional and document exactly what leaves the device.
+**Porting:** Keep the automatic triggers, the startup pull and the field-level merge. Keep a local cache and a clear offline state; do not add telemetry. If you add another backend, document exactly what leaves the device and keep the API key server-side.
 
 ### 4.11 Original content, textbook-shaped
 
@@ -605,7 +607,7 @@ A first release may ship one lesson with all exercise types and local storage; s
 - Create a separate Supabase project (recommended), run the schema, configure Auth.
 - Or add an `app` column/composite key if sharing a project (section 11).
 - Bake `SUPABASE_URL` / `SUPABASE_ANON_KEY` at build time.
-- Test sign-up, sign-in, upload, download, merge, sign-out, offline.
+- Test sign-up, sign-in, startup load, automatic session sync, reconnect, merge, sign-out and offline resume. There are no upload/download buttons.
 - **Done when:** the new instance cannot read or overwrite the Chinese instance’s row, even with the same email.
 
 ### Phase 9 — Deploy and PWA
@@ -845,7 +847,7 @@ Open `deploy/index.html` or the served URL. Keep a clean browser profile for fir
 - [ ] Checkpoint: timer, sections, submit, report.
 - [ ] Stats: streak, heatmap, accuracy by skill, forecast.
 - [ ] Export/import backup; no tokens in export.
-- [ ] Supabase: sign-up, sign-in, upload, download, merge, sign-out, offline resume.
+- [ ] Supabase: sign-up, sign-in, startup load, automatic session sync, reconnect, merge, sign-out, offline resume. No manual upload/download.
 - [ ] iPhone: Add to Home Screen, offline launch, TTS voice, keyboard/IME.
 - [ ] No console errors; no untranslated HSK/Chinese strings.
 - [ ] Licenses/credits present; no textbook prose copied.
@@ -917,7 +919,7 @@ Goal: {one vertical slice, e.g. "make tap-to-define work for Japanese lesson 1"}
 
 Constraints:
 - Static HTML/CSS/classic JS; no framework, no bundler.
-- Preserve local-first storage, the three-skill SRS, optional sync, and the PWA.
+- Preserve cloud-backed automatic sync, the local cache, the three-skill SRS and the PWA.
 - Do not change learning design without explicit approval.
 - Keep generated data committed; do not commit deploy/, zips, keys, or secrets.
 

@@ -1,14 +1,16 @@
 # Hanyu Studio
 
-A local-first study desk for resuming **HSK Standard Course 5** after a long gap. It covers vocabulary, grammar, reading, listening, typed writing and optional speaking practice — with no pronunciation scoring — and schedules the next six months for short sessions at work.
+A cloud-backed study desk for resuming **HSK Standard Course 5** after a long gap. It covers vocabulary, grammar, reading, listening, typed writing and optional speaking practice — with no pronunciation scoring — and schedules the next six months for short sessions at work.
 
-It runs entirely in the browser. Local progress needs no account and no network. If you want the same progress on your iPhone, connect your own Supabase project and add the app to the home screen; only a sanitized progress snapshot is sent there.
+Progress is stored in Supabase and cached locally. Sign in once per device: the cloud copy loads automatically at startup, saves after each session and whenever you return to the app, and the local cache keeps study usable offline. No manual upload/download step.
 
 ---
 
 ## Start here
 
-### Just this computer
+### Quick local preview (no account)
+
+The app can still open as a local file for a quick look. Cloud sync is the intended mode; the local copy is a cache/offline fallback.
 
 1. Open `index.html` in Chrome, Edge or Firefox (double-clicking is fine).
 2. On first run:
@@ -37,10 +39,10 @@ The full walkthrough lives in **`setup.html`**. In short:
 5. Connect the repo to **Netlify** (recommended; `netlify.toml` is included) or **Cloudflare Pages** (build `npm run build`, output `deploy`). Both are free, support private repos and redeploy on every push to `main`. GitHub Pages is optional and currently manual-only because the GitHub account is billing-locked.
 6. In Netlify, add the two Supabase values once as **build environment variables** (`SUPABASE_URL`, `SUPABASE_ANON_KEY`), then redeploy with a cleared cache. See [Configure the sync project once](#configure-the-sync-project-once-in-netlify) below. Skip this if you prefer to paste them into Settings on each device.
 7. Open the resulting HTTPS URL — `*.netlify.app`, `*.pages.dev`, or `USER.github.io/REPO/`. Note it as the Supabase Site URL.
-8. On the work computer, open **Settings → Cloud sync**, create the account (only email and password if the project was baked in), and let the first sync upload this browser's progress.
-9. On the iPhone, open the same URL in Safari → **Share → Add to Home Screen** → open the icon → sign in with the same account → **Sync now**.
+8. On the work computer, open **Settings → Cloud sync**, create the account (only email and password if the project was baked in). The first sync uploads this browser's progress automatically.
+9. On the iPhone, open the same URL in Safari → **Share → Add to Home Screen** → open the icon → sign in with the same account. The cloud progress loads automatically.
 
-After that, either device can study offline. The next time both are online, the app merges the two histories.
+After that, either device can study offline. The local cache is updated immediately; the next time both are online, the app merges the two histories automatically. There are no manual Sync now / Upload / Download buttons.
 
 ### Configure the sync project once in Netlify
 
@@ -203,7 +205,7 @@ Both alternatives use the same Node build, the same SQL injection into `setup.ht
 | Review | Three spaced-repetition skills per word: reading recognition, typed recall, listening |
 | Exams | Five timed checkpoints plus a final mock-assembly test, with section scores and item review |
 | Progress | Streak, heatmap, accuracy by skill, vocabulary states, review forecast, lesson map, plan pace and readiness estimate |
-| Cloud sync | Optional Supabase account, local-first snapshots, revision checks and field-by-field merge |
+| Cloud sync | Automatic Supabase sync with a local cache, revision checks and field-by-field merge |
 | Offline install | PWA manifest + service worker; home-screen install on iOS and Android |
 
 The vocabulary data is embedded as JavaScript, lesson content is generated into `assets/js/data/lessons.js`, and local state is saved under the `hanyu.v1` key.
@@ -246,8 +248,10 @@ Five weekday sessions, two rest days. If you fall behind, the app first lowers n
 
 ## How sync behaves
 
-Sync is **local-first**. Every answer is written to `localStorage` immediately, whether or not the network is available. The cloud holds one JSON snapshot per account with a revision number.
+Sync is **cloud-first with a local cache**. Supabase holds the canonical snapshot; `localStorage` keeps the app instant and usable offline. Every answer is written locally immediately, then pushed automatically.
 
+- **Automatic triggers.** The app syncs at startup (before the first screen when signed in), when a session ends, a few seconds after settings/lesson changes, when you return to the tab, and when the connection returns.
+- **No manual upload/download.** The app decides whether to push local changes, pull the cloud copy or merge. Settings shows status and a Retry button only when the last sync failed.
 - **Pull before push.** Each sync fetches the remote revision, merges it with local state, then saves with an expected revision.
 - **Revision conflicts merge, not overwrite.** If another device saved while you were working, the app pulls the newer snapshot, merges again and retries.
 - **Field-level merge:**
@@ -256,10 +260,10 @@ Sync is **local-first**. Every answer is written to `localStorage` immediately, 
   - exams, compositions and speaking attempts: union by timestamp;
   - daily totals: per-day maximum, so a session is not double-counted;
   - plan/settings: the most recently changed configuration wins, tracked by an explicit config timestamp;
-  - an open session blocks sync so the runner is not replaced mid-card.
+  - an open session blocks pull/merge so the runner is not replaced mid-card. Progress is still saved locally and syncs when the session ends.
 - **No secrets in the cloud snapshot.** `meta.sync` — tokens, anon key, email — is stripped before upload. Export backups also omit access and refresh tokens.
 - **RLS.** The `progress` table is readable only by its owner. Writes go through a `security definer` function that takes the user id from the JWT.
-- **Offline queue.** Saves stay local; sync resumes when the connection returns. The service worker caches the app shell so the desk opens without a network.
+- **Offline cache.** Saves stay local; sync resumes when the connection returns. The service worker caches the app shell so the desk opens without a network.
 - **Rev number** in Settings is the last cloud revision. `Synced 13:01` means the last round trip succeeded.
 
 The sync client is in `assets/js/core/sync.js`. The schema is in `supabase/schema.sql`.
@@ -370,7 +374,7 @@ To rebuild the vocabulary data from source files, put the HSK JSON lists in `dat
 | DeepSeek voice first play is slow | The first play fetches audio from DeepSeek and caches it; later plays are local. Netlify's free function limit is about 10 seconds |
 | Progress disappears | The browser cleared local storage, or you opened a different file/browser profile. Restore the last exported backup, or sign in and sync |
 | "Saved in this browser" becomes "Memory only" | Local storage is blocked; export immediately, then use `python serve.py` |
-| Sync says the progress table is missing | Run `supabase/schema.sql` in the Supabase SQL editor, then press Sync now |
+| Sync says the progress table is missing | Run `supabase/schema.sql` in the Supabase SQL editor; the app retries automatically |
 | "Email not confirmed" | Confirm the email, or turn Confirm email off in Supabase Auth settings |
 | "Sync error / Network error" | Confirm the project URL starts with `https://`, the anon key is the public one, and the device is online. The local copy is unaffected |
 | iPhone offline | Install via Share → Add to Home Screen and open the icon once while online so the service worker caches the shell |

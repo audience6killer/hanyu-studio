@@ -19,7 +19,7 @@
   let busy = false;
   let applying = false;
 
-  S.state = { syncing: false, lastError: "", lastSyncAt: 0, lastResult: "" };
+  S.state = { syncing: false, lastError: "", lastSyncAt: 0, lastResult: "", bootAttempted: false };
 
   function config() {
     const s = HY.store && HY.store.state;
@@ -576,27 +576,43 @@
 
   /* ---------------- automation ---------------- */
   S.scheduleSoon = function (ms) {
-    if (!S.configured() || !S.signedIn() || !config().enabled) return;
-    if (busy || applying || offline()) return;
+    if (!S.configured() || !S.signedIn() || offline()) return;
+    if (busy || applying) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => {
       S.syncNow({ silent: true }).then((r) => {
         if (r && r.changed) HY.app.refresh();
       }).catch(() => { /* status surfaces it */ });
-    }, Math.max(1000, ms == null ? 30000 : ms));
+    }, Math.max(1000, ms == null ? 5000 : ms));
   };
 
   S.onLocalSave = function () {
-    if (!S.configured() || !S.signedIn() || !config().enabled || offline()) return;
+    if (!S.configured() || !S.signedIn() || offline()) return;
     if (busy || applying) return;
     const cur = HY.store.state.current;
     if (cur && !cur.done && cur.date === U.today()) return;
-    S.scheduleSoon(30000);
+    S.scheduleSoon(5000);
   };
 
   S.onSessionEnd = function () {
-    if (!S.configured() || !S.signedIn() || !config().enabled) return;
-    S.scheduleSoon(4000);
+    if (!S.configured() || !S.signedIn() || offline()) return;
+    S.scheduleSoon(1000);
+  };
+
+  /* Load the cloud copy before the first paint when the user is signed in.
+   * The local snapshot remains a cache/offline fallback. */
+  S.bootSync = async function () {
+    S.bootAttempted = true;
+    if (!S.configured() || !S.signedIn() || offline()) return false;
+    const cur = HY.store.state.current;
+    if (cur && !cur.done && cur.date === U.today()) return false;
+    try {
+      const result = await S.syncNow({ silent: true });
+      return !!(result && result.ok);
+    } catch (e) {
+      S.state.lastError = friendly(e);
+      return false;
+    }
   };
 
   S.init = function () {
@@ -605,29 +621,35 @@
     S.state.lastError = c.lastError || "";
     S.state.lastSyncAt = c.lastSyncAt || 0;
     if (!S.signedIn() || offline()) return;
-    const cur = HY.store.state.current;
-    if (cur && !cur.done && cur.date === U.today()) return;
-    setTimeout(() => {
-      S.syncNow({ silent: true }).then((r) => {
-        if (r && r.changed) HY.app.refresh();
-      }).catch(() => { /* dashboard can show the error */ });
-    }, 900);
+    if (!S.bootAttempted) {
+      S.bootAttempted = true;
+      const cur = HY.store.state.current;
+      if (!(cur && !cur.done && cur.date === U.today())) {
+        setTimeout(() => {
+          S.syncNow({ silent: true }).then((r) => {
+            if (r && r.changed) HY.app.refresh();
+          }).catch(() => { /* dashboard can show the error */ });
+        }, 900);
+      }
+    } else if (S.state.lastError) {
+      S.scheduleSoon(3000);
+    }
   };
 
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState !== "visible") return;
-    if (!S.configured() || !S.signedIn() || !config().enabled || busy) return;
+    if (!S.configured() || !S.signedIn() || busy) return;
     if (document.querySelector(".modal-backdrop")) return;
     const cur = HY.store.state.current;
     if (cur && !cur.done && cur.date === U.today()) return;
-    if (Date.now() - (config().lastSyncAt || 0) < 60000) return;
+    if (Date.now() - (config().lastSyncAt || 0) < 5000) return;
     S.syncNow({ silent: true }).then((r) => {
       if (r && r.changed) HY.app.refresh();
     }).catch(() => { /* surfaced on the dashboard */ });
   });
 
   window.addEventListener("online", function () {
-    if (S.configured() && S.signedIn()) S.scheduleSoon(1500);
+    if (S.configured() && S.signedIn()) S.scheduleSoon(1000);
   });
 
   S.statusText = function () {

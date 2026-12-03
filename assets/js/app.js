@@ -175,7 +175,7 @@
     });
   }
 
-  function boot() {
+  async function boot() {
     HY.store.load();
     if (HY.sync) HY.sync.applySiteConfig();
     HY.tts.init();
@@ -183,11 +183,25 @@
       C.toast("Could not save to this browser's storage. Export a backup from Settings.", "warn");
     });
     const outlet = U.$("#view");
+    const cloudFirst = !!(HY.sync && typeof HY.sync.bootSync === "function" && HY.sync.configured() && HY.sync.signedIn());
     if (outlet) {
       outlet.innerHTML = "";
-      outlet.appendChild(el("div", { class: "boot" }, el("span", { class: "brand-mark" }, "汉"), el("span", {}, "Loading your desk…")));
+      outlet.appendChild(el("div", { class: "boot" }, el("span", { class: "brand-mark" }, "汉"),
+        el("span", {}, cloudFirst ? "Restoring your cloud desk…" : "Loading your desk…")));
+    }
+    let bootError = "";
+    if (cloudFirst) {
+      try {
+        const ok = await HY.sync.bootSync();
+        if (!ok && HY.sync.state.lastError) bootError = HY.sync.state.lastError;
+      } catch (e) {
+        bootError = e && e.message ? e.message : "Cloud sync failed.";
+      }
     }
     render();
+    if (bootError && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+      C.toast("Cloud sync failed: " + bootError, "warn");
+    }
     if (HY.sync) HY.sync.init();
     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       const register = () => navigator.serviceWorker.register("./sw.js").catch(() => { /* offline shell is optional */ });

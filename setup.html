@@ -37,7 +37,7 @@
 <main>
   <div class="kicker">Hanyu Studio · one-time setup</div>
   <h1>Sync your desk.</h1>
-  <p class="lede">The app works entirely on its own. This page connects it to your own Supabase project so the laptop and iPhone share one progress history. It takes about fifteen minutes and stays on free tiers.</p>
+  <p class="lede">The app keeps a local cache, but this page connects it to your own Supabase project so the laptop and iPhone share one progress history automatically. It takes about fifteen minutes and stays on free tiers.</p>
   <div class="row">
     <a href="./index.html">← Back to the app</a>
   </div>
@@ -177,7 +177,7 @@ grant execute on function public.save_progress(jsonb, bigint) to authenticated;
   <ol class="steps">
     <li>In the app: <strong>Settings → Cloud sync</strong>.</li>
     <li>If the site was configured in section 3b, only email and password appear. Otherwise also paste the Project URL and anon key. Enter your email and a password of at least six characters, and press <strong>Create account</strong>. If confirmation is on, confirm by email and then sign in.</li>
-    <li>The first sync uploads this browser's existing progress. If it asks, choose <strong>Upload this device</strong> — the cloud row is still empty.</li>
+    <li>The first sync uploads this browser's existing progress automatically; there is no Upload/Download choice.</li>
     <li>Check that the status reads <em>Synced …</em> and a revision number appears.</li>
   </ol>
 
@@ -185,7 +185,7 @@ grant execute on function public.save_progress(jsonb, bigint) to authenticated;
   <ol class="steps">
     <li>Open the same HTTPS URL in <strong>Safari</strong>.</li>
     <li>Tap <strong>Share → Add to Home Screen</strong>. Open the new icon; it runs full-screen and caches its files for offline study.</li>
-    <li>In the app: <strong>Settings → Cloud sync</strong>, sign in with the same email and password, then tap <strong>Sync now</strong> (or <strong>Download from cloud</strong> on a fresh phone).</li>
+    <li>In the app: <strong>Settings → Cloud sync</strong>, sign in with the same email and password. The cloud progress loads automatically before the main screen.</li>
     <li>Your vocabulary, cards, lesson stages and attempts appear. Work offline on either device; the next connection merges both sides.</li>
   </ol>
 
@@ -201,7 +201,7 @@ grant execute on function public.save_progress(jsonb, bigint) to authenticated;
 
   <h2>Troubleshooting</h2>
   <ul>
-    <li><strong>“The progress table is missing”</strong> — run the SQL above, then press Sync now.</li>
+    <li><strong>“The progress table is missing”</strong> — run the SQL above; the app retries automatically.</li>
     <li><strong>“Email not confirmed”</strong> — confirm the email, or turn Confirm email off in Supabase Auth settings.</li>
     <li><strong>Network error</strong> — check the Project URL begins with <code>https://</code>, the anon key is the public one, and the phone/computer is online.</li>
     <li><strong>Settings still asks for the project URL and key</strong> — the build did not see the environment variables. Add both in Netlify, then <strong>Trigger deploy → Clear cache and deploy site</strong>; an installed home-screen app may need one online relaunch.</li>
