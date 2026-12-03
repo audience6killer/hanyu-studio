@@ -202,7 +202,7 @@
         eyebrow: "Settings",
         title: "Restore or start setup",
         sub: "If you already sync on another device, sign in; the cloud copy loads automatically before you create a new plan.",
-        body: el("div", {},
+        body: el("div", { class: "grid" },
           cloudCard(s),
           C.card({ title: "Study setup" },
             el("p", {}, "No local profile yet. Finish the short onboarding to choose an exam date, voice and plan."),
@@ -262,7 +262,7 @@
     const counts = HY.srs.counts(s);
     const cards = Object.keys(s.cards).length;
 
-    const body = el("div", {},
+    const body = el("div", { class: "grid" },
       cloudCard(s),
       C.card({ title: "Plan", sub: "Change the horizon and the schedule rebuilds around the lessons you have already finished." },
         row("Target exam date", "Drives the countdown, checkpoint weeks and pace comparison.", dateInput),
