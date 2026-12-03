@@ -34,6 +34,15 @@
     document.documentElement.dataset.theme = theme;
   }
 
+  /* A settings control that changes the card layout should not throw the
+   * reader back to the top of the page. */
+  function refreshKeepingScroll() {
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+    HY.app.refresh();
+    window.scrollTo(0, y);
+    requestAnimationFrame(() => window.scrollTo(0, y));
+  }
+
   function cloudCard(s) {
     const cfg = HY.sync.config() || {};
     const st = HY.sync.state;
@@ -238,7 +247,7 @@
     ], provider, (v) => {
       s.settings.ttsProvider = v;
       HY.store.touchConfig();
-      HY.app.refresh();
+      refreshKeepingScroll();
     });
     const voiceSel = select([{ value: "", label: "Automatic (best available)" }].concat(voices.map((v) => ({ value: v.voiceURI, label: v.name + " · " + v.lang }))), s.settings.voiceURI, (v) => {
       s.settings.voiceURI = v;
@@ -306,7 +315,7 @@
         el("div", { class: "row gap" },
           C.btn("Test voice", { kind: "soft", icon: "volume", onClick: () => HY.tts.speak("你好，欢迎回来。我们今天开始学习第五级的中文。", { rate: s.settings.rate }) }),
           cloud ? C.btn("Clear audio cache", { kind: "ghost", icon: "refresh", onClick: () => HY.tts.clearCache().then(() => C.toast("Cached audio cleared.")) }) :
-            C.btn("Refresh list", { kind: "ghost", icon: "refresh", onClick: () => HY.app.refresh() })),
+            C.btn("Refresh list", { kind: "ghost", icon: "refresh", onClick: () => refreshKeepingScroll() })),
         cloud ? C.notice("info", el("div", {}, el("strong", {}, "DeepSeek speech. "), "The first play of each sentence is fetched from the server and then cached. Audio text is sent to DeepSeek only when it plays; speed is applied by the player.")) :
           (voices.length ? el("p", { class: "muted tiny" }, voices.map((v) => v.name).join(" · ")) : C.notice("warn", "Windows: Settings → Time & Language → Speech → Add voices → Chinese (Simplified). Then restart the browser.")),
         el("p", { class: "muted tiny" }, "The selected voice and speed now apply to every audio button. On iPhone, some system voices ignore the speed setting; if the slider has no effect, choose a different Mandarin voice or use DeepSeek voices.")),
