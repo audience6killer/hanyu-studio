@@ -66,7 +66,7 @@ The current data schema uses fields named `en` (`en` gloss, `title_en`, `explain
 
 These are the decisions that make the app what it is. Keep them unless the human explicitly asks for a different product.
 
-1. **Static, local-first web app.** No application server and no build framework. Optional serverless helpers are allowed (Supabase for sync; a Netlify Function for AI feedback), but the app must open from `index.html` and work offline after the first load. Normal study never depends on either service.
+1. **Static, local-first web app.** No application server and no build framework. Optional serverless helpers are allowed (Supabase for sync; Netlify Functions for AI feedback and speech), but the app must open from `index.html` and work offline after the first load. Normal study never depends on either service.
 2. **Plain HTML/CSS/classic JavaScript.** `index.html` loads scripts in order; each module attaches to `window.HY`. Do not introduce React, Vite, TypeScript, or a bundler for a port. The simplicity is the feature.
 3. **Data is committed as JavaScript.** `assets/js/data/vocab.js`, `lessons.js`, `tap.js`, and `config.js` are static globals. The app never fetches lesson data from an API.
 4. **Three review skills per word.** Recognition, production, listening. Each is scheduled independently.
@@ -165,6 +165,7 @@ Everything the learner does lives in one object saved to `localStorage` under `h
 - `tools/prepare_deploy.py` does the same and also creates `hsk5-studio-site.zip`.
 - Netlify uses `npm run build`, publishes `deploy/`, Node 20.
 - Optional AI writing review: `netlify/functions/review-writing.mjs` receives a composition from the app and calls DeepSeek with a server-side `DEEPSEEK_API_KEY`. It is Netlify-only, and the key never reaches the browser.
+- Optional DeepSeek speech: `netlify/functions/tts.mjs` returns WAV audio for one short sentence; the app caches it in Cache Storage and plays it with speed/pitch preservation. Same key and hosting constraint.
 
 ---
 
@@ -254,7 +255,7 @@ These decisions are the product. Document any change in the new instance brief.
 
 ### 4.10 Local-first, privacy-preserving
 
-**Current:** All study data is in the browser. Sync is optional and sends one sanitized snapshot per account. No analytics, no remote fonts, no background third-party calls. The only other outbound service is the optional DeepSeek writing review, which sends a composition only when the learner presses its button; the API key stays in a Netlify Function.
+**Current:** All study data is in the browser. Sync is optional and sends one sanitized snapshot per account. No analytics, no remote fonts, no background third-party calls. The only other outbound service is DeepSeek, used for the optional writing review and optional speech; both send text only on an explicit action, and the API key stays in a Netlify Function.
 
 **Why:** The app is used at work; progress should survive network outages and not depend on a service. Sync exists for the phone, not as the source of truth.
 
@@ -297,9 +298,9 @@ If you keep the old single `translation` field, never display it as the translat
 
 ### 4.14 Text-to-speech is a browser capability
 
-**Current:** Audio uses `speechSynthesis`; there are no bundled audio files. Voices come from the operating system, so iPhone and Windows expose different lists. The selected voice and rate are read from Settings at playback time, not captured when a button is rendered. A 40 ms gap after `cancel()` avoids an iOS race where the next utterance keeps the previous rate/voice. Some iOS system voices still ignore `rate`; the Settings note tells the learner to try another voice.
+**Current:** Audio uses `speechSynthesis` by default; there are no bundled audio files. Voices come from the operating system, so iPhone and Windows expose different lists. The selected voice and rate are read from Settings at playback time, not captured when a button is rendered. A 40 ms gap after `cancel()` avoids an iOS race where the next utterance keeps the previous rate/voice. The optional DeepSeek provider fetches WAV audio through `netlify/functions/tts.mjs`, caches it in Cache Storage, and plays it with an `HTMLAudioElement`; `preservesPitch` keeps the pitch when the player speed changes on iOS 17.2+. Some iOS system voices still ignore `rate`; the Settings note tells the learner to try another voice or DeepSeek.
 
-**Porting:** Do not promise a specific voice or downloadable audio. If a cloud provider is added, keep its key in a serverless function (never the browser), cache generated audio, and apply speed at the provider or with a pitch-preserving player. Test autoplay on iOS: a fetch-then-play sequence may need an `AudioContext` resumed inside the user gesture.
+**Porting:** Do not promise a specific voice or downloadable audio. Keep a device-voice fallback when a cloud provider fails. If a cloud provider is added, keep its key in a serverless function (never the browser), cache generated audio, and apply speed at the provider or with a pitch-preserving player. Test autoplay on iOS: a fetch-then-play sequence may need an `AudioContext` or audio element unlocked inside the user gesture.
 
 ---
 
@@ -610,7 +611,7 @@ A first release may ship one lesson with all exercise types and local storage; s
 
 - New Netlify site, build `npm run build`, publish `deploy`, Node 20.
 - Set env vars, clear-cache deploy, verify `supabase: configured at build time`.
-- Optional: set `DEEPSEEK_API_KEY` for AI writing review; the function deploys with the repo. Keep the project private, or protect the function before exposing it.
+- Optional: set `DEEPSEEK_API_KEY` for AI writing review and speech; the functions deploy with the repo. Keep the project private, or protect the functions before exposing them.
 - Set Supabase Site URL to the new site.
 - Add to iPhone home screen; test offline launch, TTS voice, input method, writing.
 - **Done when:** the app is reachable on the phone and progress syncs with the computer.
@@ -838,6 +839,7 @@ Open `deploy/index.html` or the served URL. Keep a clean browser profile for fir
 - [ ] Reading: tap every target word/token; reading, gloss, audio.
 - [ ] Writing: target words insert, unit count, submit, saved attempt.
 - [ ] AI review: configured key returns feedback; missing key shows the setup message; the browser request contains no API key.
+- [ ] DeepSeek voices: Stella/Tide play, speed changes without pitch shift on a current iPhone, cached audio replays, and the device-voice fallback works.
 - [ ] Checkpoint: timer, sections, submit, report.
 - [ ] Stats: streak, heatmap, accuracy by skill, forecast.
 - [ ] Export/import backup; no tokens in export.
@@ -988,6 +990,7 @@ A new instance is done when:
 | `tools/prepare_deploy.py` / `.mjs` | Build `deploy/` (and zip) |
 | `supabase/schema.sql` | Table, RLS, `save_progress` |
 | `netlify/functions/review-writing.mjs` | Optional DeepSeek writing-review proxy (server-side key) |
+| `netlify/functions/tts.mjs` | Optional DeepSeek speech proxy (server-side key, cached audio) |
 | `setup.html` | Supabase/hosting walkthrough with injected SQL |
 | `README.md` | User/developer documentation |
 | `CONTENT_SPEC.md` | Chinese lesson authoring spec |

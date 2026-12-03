@@ -231,11 +231,26 @@
     });
 
     const voices = HY.tts.zhVoices();
+    const provider = s.settings.ttsProvider || "browser";
+    const providerSel = select([
+      { value: "browser", label: "Device voices (offline)" },
+      { value: "deepseek", label: "DeepSeek neural voices" }
+    ], provider, (v) => {
+      s.settings.ttsProvider = v;
+      HY.store.touchConfig();
+      HY.app.refresh();
+    });
     const voiceSel = select([{ value: "", label: "Automatic (best available)" }].concat(voices.map((v) => ({ value: v.voiceURI, label: v.name + " · " + v.lang }))), s.settings.voiceURI, (v) => {
       s.settings.voiceURI = v;
       HY.store.touchConfig();
       HY.tts.speak("声音测试。今天练习第五级的中文。", { voiceURI: v, rate: s.settings.rate });
     });
+    const cloudVoiceSel = select(HY.tts.cloudVoices().map((v) => ({ value: v.id, label: v.name })), s.settings.cloudVoice || "stella", (v) => {
+      s.settings.cloudVoice = v;
+      HY.store.touchConfig();
+      HY.tts.speak("声音测试。今天练习第五级的中文。", { rate: s.settings.rate });
+    });
+    const cloud = provider === "deepseek";
 
     const rate = el("input", { type: "range", min: "0.6", max: "1.2", step: "0.05", value: String(s.settings.rate), class: "range" });
     const rateVal = el("span", { class: "range-val" }, s.settings.rate.toFixed(2) + "×");
@@ -283,15 +298,18 @@
         row("Auto-advance correct recognition", "Moves to the next card after a correct multiple-choice review. Wrong answers always stay. Turn off to read the answer first.", toggle(s.settings.autoAdvance !== false, (v) => { s.settings.autoAdvance = v; HY.store.touchConfig(); })),
         row("Reduce motion", "Turns off the small transitions.", toggle(!!s.settings.reduceMotion, (v) => { s.settings.reduceMotion = v; document.documentElement.dataset.motion = v ? "reduced" : ""; HY.store.touchConfig(); }))),
       C.card({ title: "Audio" },
-        row("Mandarin voice", voices.length ? "Voices installed in this browser." : "No Mandarin voice found. Add a Chinese speech pack or use another browser.", voiceSel),
+        row("Voice engine", "Device voices are installed by iOS/Windows. DeepSeek voices use the same server-side key as the writing review.", providerSel),
+        row("Mandarin voice", cloud ? "Two neural voices; audio is generated on demand and cached." : (voices.length ? "Voices installed in this browser." : "No Mandarin voice found. Add a Chinese speech pack or use another browser."), cloud ? cloudVoiceSel : voiceSel),
         el("div", { class: "setting-row" },
           el("div", { class: "setting-copy" }, el("strong", {}, "Speed"), el("p", {}, "Listening dictation has its own slow button.")),
           el("div", { class: "setting-control row gap" }, rate, rateVal)),
         el("div", { class: "row gap" },
-          C.btn("Test voice", { kind: "soft", icon: "volume", onClick: () => HY.tts.speak("你好，欢迎回来。我们今天开始学习第五级的中文。", { voiceURI: s.settings.voiceURI, rate: s.settings.rate }) }),
-          C.btn("Refresh list", { kind: "ghost", icon: "refresh", onClick: () => HY.app.refresh() })),
-        voices.length ? el("p", { class: "muted tiny" }, voices.map((v) => v.name).join(" · ")) : C.notice("warn", "Windows: Settings → Time & Language → Speech → Add voices → Chinese (Simplified). Then restart the browser."),
-        el("p", { class: "muted tiny" }, "The selected voice and speed now apply to every audio button. On iPhone, some system voices ignore the speed setting; if the slider has no effect, choose a different Mandarin voice.")),
+          C.btn("Test voice", { kind: "soft", icon: "volume", onClick: () => HY.tts.speak("你好，欢迎回来。我们今天开始学习第五级的中文。", { rate: s.settings.rate }) }),
+          cloud ? C.btn("Clear audio cache", { kind: "ghost", icon: "refresh", onClick: () => HY.tts.clearCache().then(() => C.toast("Cached audio cleared.")) }) :
+            C.btn("Refresh list", { kind: "ghost", icon: "refresh", onClick: () => HY.app.refresh() })),
+        cloud ? C.notice("info", el("div", {}, el("strong", {}, "DeepSeek speech. "), "The first play of each sentence is fetched from the server and then cached. Audio text is sent to DeepSeek only when it plays; speed is applied by the player.")) :
+          (voices.length ? el("p", { class: "muted tiny" }, voices.map((v) => v.name).join(" · ")) : C.notice("warn", "Windows: Settings → Time & Language → Speech → Add voices → Chinese (Simplified). Then restart the browser.")),
+        el("p", { class: "muted tiny" }, "The selected voice and speed now apply to every audio button. On iPhone, some system voices ignore the speed setting; if the slider has no effect, choose a different Mandarin voice or use DeepSeek voices.")),
       C.card({ title: "Appearance" },
         row("Theme", "A darker desk for evening sessions.", select([{ value: "light", label: "Paper" }, { value: "dark", label: "Ink" }], s.settings.theme, (v) => {
           s.settings.theme = v; applyTheme(v); HY.store.touchConfig();
@@ -340,7 +358,7 @@
           el("li", {}, "Vocabulary glosses adapted from CC-CEDICT (CC BY-SA 3.0)."),
           el("li", {}, "HSK 2.0 level lists via the MIT-licensed complete-hsk-vocabulary project."),
           el("li", {}, "Lesson-by-lesson core word order cross-checked against HanziStroke's HSK Standard Course 5 index."),
-          el("li", {}, "Mandarin audio is generated locally by your browser's speech engine; no audio leaves the machine.")),
+          el("li", {}, "Audio uses your browser's speech engine by default. With DeepSeek voices, the sentence is sent to DeepSeek when played and cached locally.")),
         el("p", { class: "muted tiny" }, "Version 1.1 · local-first; when sync is connected the app also writes a sanitized snapshot to your Supabase project."))
     );
 

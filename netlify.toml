@@ -3,8 +3,8 @@
 # deploy/assets/js/data/config.js. Set them under Project configuration ->
 # Environment variables; changing them requires a fresh deploy.
 #
-# The optional AI writing review uses a Netlify Function, so DEEPSEEK_API_KEY
-# must also be set there (server-side; never in the browser).
+# The optional DeepSeek writing review and speech functions use
+# DEEPSEEK_API_KEY (server-side; never in the browser).
 [build]
   command = "npm run build"
   publish = "deploy"

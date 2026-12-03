@@ -12,6 +12,8 @@
       profile: null,
       settings: {
         voiceURI: "",
+        ttsProvider: "browser",
+        cloudVoice: "stella",
         rate: 0.9,
         translation: true,
         theme: "light",

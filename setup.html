@@ -161,15 +161,16 @@ grant execute on function public.save_progress(jsonb, bigint) to authenticated;
   </ol>
   <div class="note">Set <strong>both or neither</strong>; the build stops if only one is present. Only the <strong>anon public</strong> key belongs here — it is public by design and row-level security protects the row. Never use the <code>service_role</code> key. Changing the project URL makes the app drop the old session and ask you to sign in again; local progress is kept. The schema itself is still created once by the SQL in step 1 — environment variables configure the client, not Postgres.</div>
 
-  <h2>3c. Optional: AI writing feedback (DeepSeek)</h2>
-  <p>The writing stage has an optional <strong>Review with DeepSeek</strong> button. The key is kept in a Netlify Function, never in the browser. Normal study, sync and offline use do not call DeepSeek.</p>
+  <h2>3c. Optional: DeepSeek writing feedback and voices</h2>
+  <p>The writing stage has an optional <strong>Review with DeepSeek</strong> button, and Audio settings can use two DeepSeek neural voices. The key is kept in Netlify Functions, never in the browser. Normal study, sync and offline use do not call DeepSeek.</p>
   <ol class="steps">
     <li>Create an API key at <a href="https://platform.deepseek.com" target="_blank" rel="noopener">platform.deepseek.com</a>.</li>
     <li><strong>Netlify → Project configuration → Environment variables</strong>: add <code>DEEPSEEK_API_KEY</code>. Optionally add <code>DEEPSEEK_MODEL</code> (default <code>deepseek-flash</code>; <code>deepseek-v4-pro</code> also works). Leave the scope at its default so the function receives the key.</li>
-    <li><strong>Deploys → Trigger deploy</strong>. A normal deploy applies new variables; clearing the build cache is not required. If you need a clean build, open the latest deploy → <strong>Options → Clear cache and retry deploy</strong>. The function <code>netlify/functions/review-writing.mjs</code> ships with the repo and needs no separate build step.</li>
+    <li><strong>Deploys → Trigger deploy</strong>. A normal deploy applies new variables; clearing the build cache is not required. If you need a clean build, open the latest deploy → <strong>Options → Clear cache and retry deploy</strong>. The functions <code>netlify/functions/review-writing.mjs</code> and <code>netlify/functions/tts.mjs</code> ship with the repo and need no separate build step.</li>
     <li>Submit a composition, then press <strong>Review with DeepSeek</strong>. A review usually takes a few seconds; Netlify's free function limit is 10 seconds, so a slow call may need a retry.</li>
+    <li>For voices: <strong>Settings → Audio → Voice engine → DeepSeek neural voices</strong>, choose Stella or Tide, and test. Audio is fetched on first play and cached.</li>
   </ol>
-  <div class="note"><strong>Keep the Netlify project private.</strong> If the site is public, anyone who finds the function URL can spend your DeepSeek credits. The composition, task and required words are sent to DeepSeek only when you press the button; API usage is billed to your account. This is practice feedback, not an official HSK score. Netlify Functions are Netlify-only; Cloudflare Pages and GitHub Pages will report that AI review is unavailable.</div>
+  <div class="note"><strong>Keep the Netlify project private.</strong> If the site is public, anyone who finds the function URLs can spend your DeepSeek credits. The composition and task are sent only when you press Review; speech text is sent only when a DeepSeek voice plays. API usage is billed to your account. This is practice feedback, not an official HSK score. Netlify Functions are Netlify-only; Cloudflare Pages and GitHub Pages will report that these features are unavailable.</div>
 
   <h2>4. Connect the work computer</h2>
   <ol class="steps">
@@ -212,7 +213,7 @@ grant execute on function public.save_progress(jsonb, bigint) to authenticated;
   </ul>
 
   <div class="card">
-    <p style="margin:0"><strong>Backups still matter.</strong> The cloud row is one JSON snapshot. Use <strong>Settings → Export backup</strong> before resetting a device or changing projects. The progress snapshot is the only thing sent automatically; the optional DeepSeek review sends a composition only when you press its button.</p>
+    <p style="margin:0"><strong>Backups still matter.</strong> The cloud row is one JSON snapshot. Use <strong>Settings → Export backup</strong> before resetting a device or changing projects. The progress snapshot is the only thing sent automatically; the optional DeepSeek review sends a composition only when you press its button, and DeepSeek speech sends the audio text only when it plays.</p>
   </div>
 </main>
 <script>

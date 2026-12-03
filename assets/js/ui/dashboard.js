@@ -172,7 +172,7 @@
   function calls() {
     const s = HY.store.state;
     const out = [];
-    if (!HY.tts.hasChinese()) {
+    if (HY.tts.provider() !== "deepseek" && !HY.tts.hasChinese()) {
       out.push(C.notice("warn", el("div", {}, el("strong", {}, "No Mandarin voice detected. "),
         "Listening still works as text, but audio is central here. ",
         C.link("Open audio settings", "#/settings"))));
