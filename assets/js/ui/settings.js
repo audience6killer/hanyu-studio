@@ -239,7 +239,14 @@
 
     const rate = el("input", { type: "range", min: "0.6", max: "1.2", step: "0.05", value: String(s.settings.rate), class: "range" });
     const rateVal = el("span", { class: "range-val" }, s.settings.rate.toFixed(2) + "×");
-    rate.addEventListener("input", () => { rateVal.textContent = Number(rate.value).toFixed(2) + "×"; });
+    let rateSave = null;
+    rate.addEventListener("input", () => {
+      const value = Number(rate.value);
+      rateVal.textContent = value.toFixed(2) + "×";
+      s.settings.rate = value;
+      clearTimeout(rateSave);
+      rateSave = setTimeout(() => HY.store.touchConfig(), 250);
+    });
     rate.addEventListener("change", () => { s.settings.rate = Number(rate.value); HY.store.touchConfig(); });
 
     const storage = HY.store.storageMode;
@@ -283,7 +290,8 @@
         el("div", { class: "row gap" },
           C.btn("Test voice", { kind: "soft", icon: "volume", onClick: () => HY.tts.speak("你好，欢迎回来。我们今天开始学习第五级的中文。", { voiceURI: s.settings.voiceURI, rate: s.settings.rate }) }),
           C.btn("Refresh list", { kind: "ghost", icon: "refresh", onClick: () => HY.app.refresh() })),
-        voices.length ? el("p", { class: "muted tiny" }, voices.map((v) => v.name).join(" · ")) : C.notice("warn", "Windows: Settings → Time & Language → Speech → Add voices → Chinese (Simplified). Then restart the browser.")),
+        voices.length ? el("p", { class: "muted tiny" }, voices.map((v) => v.name).join(" · ")) : C.notice("warn", "Windows: Settings → Time & Language → Speech → Add voices → Chinese (Simplified). Then restart the browser."),
+        el("p", { class: "muted tiny" }, "The selected voice and speed now apply to every audio button. On iPhone, some system voices ignore the speed setting; if the slider has no effect, choose a different Mandarin voice.")),
       C.card({ title: "Appearance" },
         row("Theme", "A darker desk for evening sessions.", select([{ value: "light", label: "Paper" }, { value: "dark", label: "Ink" }], s.settings.theme, (v) => {
           s.settings.theme = v; applyTheme(v); HY.store.touchConfig();

@@ -338,6 +338,7 @@ To rebuild the vocabulary data from source files, put the HSK JSON lists in `dat
 | Problem | Fix |
 |---|---|
 | No audio | Check a Mandarin voice is installed; try **Settings → Test voice**; Chrome/Edge usually expose more voices than Firefox |
+| Speed slider or voice choice seems ignored | The selected voice and rate now apply to every audio button. On iPhone, some system voices ignore the rate; choose a different Mandarin voice. Browser voices are supplied by iOS, so the app cannot add more without a cloud TTS provider |
 | Progress disappears | The browser cleared local storage, or you opened a different file/browser profile. Restore the last exported backup, or sign in and sync |
 | "Saved in this browser" becomes "Memory only" | Local storage is blocked; export immediately, then use `python serve.py` |
 | Sync says the progress table is missing | Run `supabase/schema.sql` in the Supabase SQL editor, then press Sync now |

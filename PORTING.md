@@ -295,6 +295,12 @@ If you keep the old single `translation` field, never display it as the translat
 
 **Porting:** Keep the dock and the “wrong answers stay” rule. Keep the auto-advance setting so learners can choose to read the answer. If you change the auto-advance delay, test with a 390×844 viewport and an installed PWA. Do not auto-advance when the learner needs the answer details (listening, production, or any wrong answer).
 
+### 4.14 Text-to-speech is a browser capability
+
+**Current:** Audio uses `speechSynthesis`; there are no bundled audio files. Voices come from the operating system, so iPhone and Windows expose different lists. The selected voice and rate are read from Settings at playback time, not captured when a button is rendered. A 40 ms gap after `cancel()` avoids an iOS race where the next utterance keeps the previous rate/voice. Some iOS system voices still ignore `rate`; the Settings note tells the learner to try another voice.
+
+**Porting:** Do not promise a specific voice or downloadable audio. If a cloud provider is added, keep its key in a serverless function (never the browser), cache generated audio, and apply speed at the provider or with a pitch-preserving player. Test autoplay on iOS: a fetch-then-play sequence may need an `AudioContext` resumed inside the user gesture.
+
 ---
 
 ## 5. Content model

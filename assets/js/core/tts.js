@@ -83,7 +83,13 @@
   T.speak = async function (text, opts) {
     opts = opts || {};
     if (!supported) return false;
+    const settings = HY.store && HY.store.state && HY.store.state.settings;
+    if (opts.rate == null && settings && settings.rate != null) opts.rate = settings.rate;
+    if (opts.voiceURI === undefined) opts.voiceURI = settings ? settings.voiceURI || "" : "";
     T.cancel();
+    /* iOS occasionally applies cancel and rate changes to the wrong utterance
+     * if the next speak() starts in the same tick. */
+    await new Promise((r) => setTimeout(r, 40));
     if (!ready) { await new Promise((r) => withVoices(() => r())); }
     const parts = U.splitSentences(text);
     const list = parts.length ? parts : [text];

@@ -194,13 +194,21 @@
 
   C.audio = function (text, opts) {
     opts = opts || {};
+    const current = () => {
+      const settings = HY.store && HY.store.state && HY.store.state.settings;
+      return {
+        rate: settings && settings.rate != null ? settings.rate : opts.rate,
+        voiceURI: opts.voiceURI !== undefined ? opts.voiceURI : (settings ? settings.voiceURI : "")
+      };
+    };
     const b = C.btn("", {
       kind: "soft", icon: "volume", title: "Play audio (space)",
       onClick: (e) => {
         e.stopPropagation();
         if (b.classList.contains("playing")) { HY.tts.cancel(); b.classList.remove("playing"); return; }
         b.classList.add("playing");
-        HY.tts.speak(text, { rate: opts.rate, voiceURI: opts.voiceURI }).then(() => b.classList.remove("playing"));
+        const now = current();
+        HY.tts.speak(text, { rate: now.rate, voiceURI: now.voiceURI }).then(() => b.classList.remove("playing"));
         setTimeout(() => b.classList.remove("playing"), Math.max(4000, Array.from(text).length * 600));
       }
     });
