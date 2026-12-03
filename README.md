@@ -52,7 +52,7 @@ The app is a static site, so the Supabase client configuration is baked at build
 2. `SUPABASE_URL` = `https://YOUR-PROJECT.supabase.co` (a trailing slash is stripped automatically).
 3. `SUPABASE_ANON_KEY` = the **anon public** / publishable key from Supabase → Project Settings → API. Never the `service_role` key.
 4. Leave the scope at its default so builds receive the values.
-5. **Deploys → Trigger deploy → Clear cache and deploy site**. Environment variables are read at build time; saving them alone does not change the live site.
+5. **Deploys → Trigger deploy**. A normal deploy is enough to apply a new environment variable. If you specifically need a clean build, open the latest deploy → **Options → Clear cache and retry deploy**. Environment variables are read at build time; saving them alone does not change the live site.
 6. Reload the site. Settings → Cloud sync now shows only email and password, and the "Change project" control is hidden.
 
 **Cloudflare Pages**: Settings → Environment variables → add both for Production, then **Retry deployment**.
@@ -85,7 +85,7 @@ The writing stage has an optional **Review with DeepSeek** button. The DeepSeek 
    - `DEEPSEEK_API_KEY` = your key (required)
    - `DEEPSEEK_MODEL` = `deepseek-flash` (optional; `deepseek-v4-pro` also works)
    - Leave the scope at its default so the function receives the key.
-3. Redeploy with a cleared cache. Netlify deploys `netlify/functions/review-writing.mjs` from the repo; no extra build step. This requires a **Git-connected Netlify site** — dragging only the static `deploy/` folder does not include functions.
+3. Redeploy: **Deploys → Trigger deploy**. A normal deploy is enough to apply a new environment variable; clearing the build cache is not required. If you need a clean build, open the latest deploy → **Options → Clear cache and retry deploy**. Netlify deploys `netlify/functions/review-writing.mjs` from the repo; no extra build step. This requires a **Git-connected Netlify site** — dragging only the static `deploy/` folder does not include functions.
 4. Submit a composition, then press **Review with DeepSeek**. A review usually takes a few seconds. Netlify's free synchronous function limit is 10 seconds; if it times out, try again or shorten the composition.
 
 Cost and privacy:
